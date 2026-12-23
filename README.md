@@ -66,23 +66,59 @@ cross-package coupling.
 
 ## 📤 Releasing
 
-Releases are managed with [Nx Release](https://nx.dev/docs/features/manage-releases):
+Releases are managed with [Nx Release](https://nx.dev/docs/features/manage-releases)
+and published to npm via [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)
+(OIDC — no `NPM_TOKEN` or other long-lived secret anywhere).
+
+Both packages share a **fixed release group**, so they are always versioned and
+published together under a single tag (e.g. `v0.0.2`).
+
+### One-time npm setup
+
+1. Create the `@murdough-solutions` organization on
+   [npmjs.com/org/create](https://www.npmjs.com/org/create).
+2. For **each** package (`@murdough-solutions/node-guardrails` and
+   `@murdough-solutions/angular-guardrails`), open the package page on npm →
+   **Settings → Trusted Publisher → GitHub Actions** and configure:
+
+   | Field             | Value             |
+   | ----------------- | ----------------- |
+   | Organization/user | `rmurdough`       |
+   | Repository        | `node-guardrails` |
+   | Workflow filename | `release.yml`     |
+   | Environment       | _(leave empty)_   |
+
+   > ⚠️ A trusted-publisher configuration expires if the first publish does not
+   > happen within **2 days** of creating it — complete the first release
+   > promptly. (The package pages/settings only become available after the
+   > first publish, so if npm does not yet accept the configuration, do step 3
+   > first and configure the trusted publisher right after.)
+
+### Cutting a release
 
 ```bash
-# Dry run to see what would be published
+# 1. Preview what would be released
 npx nx release --dry-run
 
-# Version and tag packages
-npx nx release
+# 2. Version the packages, commit, and create the tag (no publish)
+npx nx release --skip-publish
 
-# Publish only specific packages
-npx nx release publish --projects=@murdough-solutions/node-guardrails
+# 3. Push the commit and the tag — CI takes it from here
+git push && git push --tags
 ```
 
-To test publishing against a local registry, use the bundled verdaccio:
+The [`Release` workflow](.github/workflows/release.yml) triggers on `v*.*.*`
+tags, runs the full check suite, builds, and publishes both packages to npm
+with provenance. The registry-existence check tolerates unpublished packages,
+so the very first release works without any extra flags.
+
+### Testing publishes locally
+
+To smoke-test the publish flow against a local registry instead of npm:
 
 ```bash
-npx nx local-registry   # starts a local npm registry on port 4873
+npx nx local-registry   # starts a local npm registry (verdaccio) on port 4873
+npx nx release publish --registry=http://localhost:4873 --dry-run
 ```
 
 ## 📁 Project Structure

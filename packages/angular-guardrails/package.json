@@ -2,6 +2,11 @@
   "name": "@murdough-solutions/angular-guardrails",
   "version": "0.0.1",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rmurdough/node-guardrails",
+    "directory": "packages/angular-guardrails"
+  },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -18,6 +23,9 @@
     "dist",
     "!**/*.tsbuildinfo"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "nx": {
     "tags": [
       "scope:angular-guardrails"
