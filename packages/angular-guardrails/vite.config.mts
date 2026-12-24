@@ -36,7 +36,12 @@ export default defineConfig(() => ({
     },
     rolldownOptions: {
       // External packages that should not be bundled into your library.
-      external: [],
+      external: [
+        '@murdough-solutions/eslint-utils',
+        '@typescript-eslint/utils',
+        '@angular-eslint/template-parser',
+        'typescript',
+      ],
     },
   },
   test: {
@@ -45,6 +50,10 @@ export default defineConfig(() => ({
     globals: true,
     environment: 'node',
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+    // The no-nested-form fixtures include a deliberately invalid
+    // *.spec.ts file (it proves the component index skips spec files), so
+    // the fixtures directory is not a test source root.
+    exclude: ['**/node_modules/**', '**/dist/**', 'src/rules/fixtures/**'],
     reporters: ['default'],
     coverage: {
       reportsDirectory: './test-output/vitest/coverage',

@@ -11,6 +11,10 @@ const eslintConfig = [
       '@nx/dependency-checks': [
         'error',
         {
+          // eslint is a peer dependency for consumers (the published rule
+          // types reference ESLint's Rule.RuleModule), not imported by this
+          // package's own source.
+          ignoredDependencies: ['eslint'],
           ignoredFiles: [
             '{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}',
             '{projectRoot}/vite.config.{js,ts,mjs,mts}',

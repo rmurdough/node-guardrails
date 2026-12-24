@@ -8,6 +8,9 @@
     },
     {
       "path": "./packages/angular-guardrails"
+    },
+    {
+      "path": "./packages/eslint-utils"
     }
   ],
   "compilerOptions": {}

@@ -1,0 +1,43 @@
+{
+  "name": "@murdough-solutions/eslint-utils",
+  "version": "0.0.1",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rmurdough/node-guardrails",
+    "directory": "packages/eslint-utils"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "@murdough-solutions/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!**/*.tsbuildinfo"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "nx": {
+    "tags": [
+      "scope:eslint-utils"
+    ]
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@typescript-eslint/utils": "^8.0.0",
+    "eslint": ">=10"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  }
+}

@@ -23,11 +23,21 @@ export default [
           depConstraints: [
             {
               sourceTag: 'scope:node-guardrails',
-              onlyDependOnLibsWithTags: ['scope:node-guardrails'],
+              onlyDependOnLibsWithTags: [
+                'scope:node-guardrails',
+                'scope:eslint-utils',
+              ],
             },
             {
               sourceTag: 'scope:angular-guardrails',
-              onlyDependOnLibsWithTags: ['scope:angular-guardrails'],
+              onlyDependOnLibsWithTags: [
+                'scope:angular-guardrails',
+                'scope:eslint-utils',
+              ],
+            },
+            {
+              sourceTag: 'scope:eslint-utils',
+              onlyDependOnLibsWithTags: ['scope:eslint-utils'],
             },
           ],
         },

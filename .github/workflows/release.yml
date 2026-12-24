@@ -2,19 +2,19 @@ name: Release
 
 # Version-and-publish pipeline: every push to main is analyzed for
 # conventional commits (feat:/fix:/BREAKING CHANGE). When they warrant a new
-# version, nx release versions both packages (fixed "guardrails" group),
+# version, nx release versions every package (fixed "guardrails" group),
 # creates the v{version} tag + a GitHub Release, pushes the tag, and publishes
-# both packages to npm — all in this one job.
+# the packages to npm — all in this one job.
 #
 # Why version and publish in the same job (rather than a separate tag-triggered
 # workflow): nx release is configured with git.commit:false, so the tag points
 # at a commit whose package.json files are NOT version-bumped — the resolved
 # versions live only in this job's working tree (and in the tag itself). A
-# later job checking out the tag would find stale versions on disk. This
-# mirrors the alakai-forge deploy pipeline.
+# later job checking out the tag would find stale versions on disk.
 #
 # The workflow filename is referenced by the npm Trusted Publisher settings —
-# if you rename it, update both packages' trusted publisher configs on npmjs.com.
+# if you rename it, update the published packages' trusted publisher configs
+# on npmjs.com.
 on:
   push:
     branches: [main]
@@ -73,7 +73,7 @@ jobs:
         id: tags_before
         run: echo "list=$(git tag | sort | tr '\n' ',')" >> "$GITHUB_OUTPUT"
 
-      # Versions both packages (fixed group), writes the v{version} tag,
+      # Versions every package (fixed group), writes the v{version} tag,
       # pushes it to origin, and creates the GitHub Release (group
       # changelog.createRelease: github — nx requires git push to stay
       # enabled for that, and pushes the tag itself as part of the run, so
@@ -99,7 +99,7 @@ jobs:
             echo "released=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Publishes the whole guardrails group (both packages share a fixed
+      # Publishes the whole guardrails group (all packages share a fixed
       # group, so they always publish together). Unpublished packages are
       # handled automatically — the registry-existence check tolerates E404
       # on the first release.

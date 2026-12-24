@@ -3,8 +3,8 @@ import tsParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
 import type { Linter } from 'eslint';
 import { describe, it } from 'vitest';
-import { toEslintRule } from './to-eslint-rule.js';
-import type { AnyRuleModule } from './to-eslint-rule.js';
+import { toEslintRule } from '@murdough-solutions/eslint-utils';
+import type { AnyRuleModule } from '@murdough-solutions/eslint-utils';
 
 RuleTester.describe = describe;
 RuleTester.it = it;

@@ -9,8 +9,14 @@
     "types": ["node", "vite/client"]
   },
   "include": ["src/**/*.ts"],
-  "references": [],
+  "references": [
+    {
+      "path": "../eslint-utils/tsconfig.lib.json"
+    }
+  ],
   "exclude": [
+    "src/rules/fixtures/**",
+    "src/utils/rule-tester.ts",
     "vite.config.ts",
     "vite.config.mts",
     "vitest.config.ts",
