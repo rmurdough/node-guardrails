@@ -66,20 +66,57 @@ cross-package coupling.
 
 ## 📤 Releasing
 
-Releases are managed with [Nx Release](https://nx.dev/docs/features/manage-releases)
-and published to npm via [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)
-(OIDC — no `NPM_TOKEN` or other long-lived secret anywhere).
+Releases are fully automated with [Nx Release](https://nx.dev/docs/features/manage-releases):
+every push to `main` is analyzed for [conventional commits](https://www.conventionalcommits.org),
+and when the commits warrant a new version, the
+[`Release` workflow](.github/workflows/release.yml) versions both packages,
+creates the `v{version}` tag and a GitHub Release, and publishes both packages
+to npm via [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)
+(OIDC — no `NPM_TOKEN` or other long-lived secret anywhere; provenance
+attestations are generated automatically).
 
-Both packages share a **fixed release group**, so they are always versioned and
-published together under a single tag (e.g. `v0.0.2`).
+Both packages share a **fixed release group** (`guardrails` in `nx.json`), so
+they are always versioned and published together under a single tag
+(e.g. `v0.0.2`).
+
+### How versions are decided
+
+`nx release` derives the bump from the commit messages since the last release
+tag:
+
+| Commit                 | Bump  |
+| ---------------------- | ----- |
+| `fix: ...`             | patch |
+| `feat: ...`            | minor |
+| `BREAKING CHANGE: ...` | major |
+
+Merges without bump-worthy commits (docs, chore, …) produce no release — the
+workflow completes as a no-op. Note that while versions are below `1.0.0` nx
+applies conservative bumps: a lone `feat:` against `0.0.1` produced `0.0.2`
+(the last digit), not `0.1.0`.
 
 ### One-time npm setup
 
+The trusted-publisher configuration lives on each package's settings page on
+npmjs.com, which only exists **after the package has been published at least
+once** — so the first publish is bootstrapped with a token:
+
 1. Create the `@murdough-solutions` organization on
    [npmjs.com/org/create](https://www.npmjs.com/org/create).
-2. For **each** package (`@murdough-solutions/node-guardrails` and
-   `@murdough-solutions/angular-guardrails`), open the package page on npm →
-   **Settings → Trusted Publisher → GitHub Actions** and configure:
+2. Bootstrap the first publish (one time, from your machine — publish at the
+   on-disk version `0.0.1`; the first automated release will be `0.0.2`):
+
+   ```bash
+   # Authenticate with a granular access token that can publish to the org
+   # (npmjs.com → Settings → Access Tokens), or use `npm login`.
+   npm login
+   npx nx run-many -t build
+   npm publish -w @murdough-solutions/node-guardrails
+   npm publish -w @murdough-solutions/angular-guardrails
+   ```
+
+3. For **each** package, open its npm settings → **Trusted Publisher →
+   GitHub Actions** and configure:
 
    | Field             | Value             |
    | ----------------- | ----------------- |
@@ -88,29 +125,30 @@ published together under a single tag (e.g. `v0.0.2`).
    | Workflow filename | `release.yml`     |
    | Environment       | _(leave empty)_   |
 
-   > ⚠️ A trusted-publisher configuration expires if the first publish does not
-   > happen within **2 days** of creating it — complete the first release
-   > promptly. (The package pages/settings only become available after the
-   > first publish, so if npm does not yet accept the configuration, do step 3
-   > first and configure the trusted publisher right after.)
+   > ⚠️ A trusted-publisher configuration expires if the first publish through
+   > it does not happen within **2 days** of creating it — merge a `feat:`/`fix:`
+   > commit to `main` promptly after configuring.
 
-### Cutting a release
+4. Optional hardening once the first automated release succeeds: in each
+   package's **Settings → Publishing access**, enable "Require two-factor
+   authentication and disallow tokens". Trusted publishing keeps working — it
+   uses OIDC, not tokens.
+
+> The workflow filename is referenced by the trusted-publisher config — if you
+> rename `.github/workflows/release.yml`, update both packages on npmjs.com.
+
+### Day to day
+
+Just merge to `main`. The workflow runs the full check suite
+(lint/test/build/typecheck), versions, tags, creates the GitHub Release, and
+publishes to npm. Watch progress in the **Actions** tab, the result in the
+**Releases** tab and on npm.
+
+To preview what a release would do (no side effects):
 
 ```bash
-# 1. Preview what would be released
 npx nx release --dry-run
-
-# 2. Version the packages, commit, and create the tag (no publish)
-npx nx release --skip-publish
-
-# 3. Push the commit and the tag — CI takes it from here
-git push && git push --tags
 ```
-
-The [`Release` workflow](.github/workflows/release.yml) triggers on `v*.*.*`
-tags, runs the full check suite, builds, and publishes both packages to npm
-with provenance. The registry-existence check tolerates unpublished packages,
-so the very first release works without any extra flags.
 
 ### Testing publishes locally
 
@@ -118,7 +156,14 @@ To smoke-test the publish flow against a local registry instead of npm:
 
 ```bash
 npx nx local-registry   # starts a local npm registry (verdaccio) on port 4873
+
+# Dry-run (no registry auth needed):
 npx nx release publish --registry=http://localhost:4873 --dry-run
+
+# Real publish: npm requires credentials for any non-npmjs registry —
+# register once with verdaccio (it accepts any username/password):
+npm adduser --registry=http://localhost:4873
+npx nx release publish --registry=http://localhost:4873
 ```
 
 ## 📁 Project Structure

@@ -1,16 +1,34 @@
 name: Release
 
-# Triggered by the tags `nx release` creates (e.g. v0.0.2). Version locally with
-# `npx nx release --skip-publish`, then push the commit and tag:
-#   git push && git push --tags
-# See the "Releasing" section of the root README for the full flow.
+# Version-and-publish pipeline: every push to main is analyzed for
+# conventional commits (feat:/fix:/BREAKING CHANGE). When they warrant a new
+# version, nx release versions both packages (fixed "guardrails" group),
+# creates the v{version} tag + a GitHub Release, pushes the tag, and publishes
+# both packages to npm — all in this one job.
+#
+# Why version and publish in the same job (rather than a separate tag-triggered
+# workflow): nx release is configured with git.commit:false, so the tag points
+# at a commit whose package.json files are NOT version-bumped — the resolved
+# versions live only in this job's working tree (and in the tag itself). A
+# later job checking out the tag would find stale versions on disk. This
+# mirrors the alakai-forge deploy pipeline.
+#
+# The workflow filename is referenced by the npm Trusted Publisher settings —
+# if you rename it, update both packages' trusted publisher configs on npmjs.com.
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  # Queue rather than cancel: killing a run mid-version could leave a created
+  # but unpushed tag. A queued run is safe — once the tag exists it detects
+  # "nothing new to release" and no-ops.
+  cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write # push the release tag + create the GitHub Release
   # Required for npm Trusted Publishing (OIDC). With this, setup-node's
   # registry-url, and npm >= 11.5.1, `npm publish` authenticates via the
   # GitHub OIDC provider — no NODE_AUTH_TOKEN or NPM_TOKEN secret needed.
@@ -18,13 +36,17 @@ permissions:
   id-token: write
 
 jobs:
-  publish:
+  release:
+    name: Version and Publish
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
+          # Full history so conventional-commits analysis can walk all commits
+          # back to the last release tag.
           filter: tree:0
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/setup-node@v5
         with:
@@ -34,13 +56,53 @@ jobs:
 
       - run: npm ci
 
-      # Gate the publish on the same checks CI runs, then build the artifacts:
-      # dist/ is not committed, and `nx release publish` packages whatever is
-      # on disk (the local `preVersionCommand` build does not run in CI).
+      # Gate the release on the same checks CI runs. The build target also
+      # produces the dist/ artifacts that `nx release publish` packages
+      # (dist/ is not committed — nx publishes whatever is on disk).
       - run: npx nx run-many -t lint test build typecheck
 
-      # Publishes every project in the release group (both packages share a
-      # fixed group, so they always publish together). Unpublished packages
-      # are handled automatically — the registry-existence check tolerates
-      # E404 on the first release.
-      - run: npx nx release publish
+      - name: Configure Git
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+
+      # Snapshot tags before versioning so we can detect whether nx release
+      # actually cut a new release. With git.commit:false, a bump creates a
+      # tag (not a commit), so a new tag is the reliable "released" signal.
+      - name: Snapshot tags before versioning
+        id: tags_before
+        run: echo "list=$(git tag | sort | tr '\n' ',')" >> "$GITHUB_OUTPUT"
+
+      # Versions both packages (fixed group), writes the v{version} tag,
+      # pushes it to origin, and creates the GitHub Release (group
+      # changelog.createRelease: github — nx requires git push to stay
+      # enabled for that, and pushes the tag itself as part of the run, so
+      # there is no separate "push tags" step below).
+      - name: Version
+        run: npx nx release --skip-publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # released=true only if a new tag appeared vs. the pre-version snapshot.
+      # Both sides are sorted, so tag ordering cannot cause a false positive.
+      - name: Detect release
+        id: detect
+        env:
+          # Passed via env (not interpolated into the script body) so tag names
+          # can never break quoting or inject into the shell.
+          before: ${{ steps.tags_before.outputs.list }}
+        run: |
+          after="$(git tag | sort | tr '\n' ',')"
+          if [ "$after" != "$before" ]; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Publishes the whole guardrails group (both packages share a fixed
+      # group, so they always publish together). Unpublished packages are
+      # handled automatically — the registry-existence check tolerates E404
+      # on the first release.
+      - name: Publish to npm
+        if: steps.detect.outputs.released == 'true'
+        run: npx nx release publish

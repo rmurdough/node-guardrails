@@ -52,9 +52,29 @@
     }
   ],
   "release": {
-    "projects": ["*", "!@murdough-solutions/source"],
     "version": {
-      "preVersionCommand": "npx nx run-many -t build"
+      "conventionalCommits": true,
+      "preVersionCommand": "npx nx run-many -t build",
+      "fallbackCurrentVersionResolver": "disk"
+    },
+    "git": {
+      "commit": false,
+      "tag": true
+    },
+    "changelog": {
+      "automaticFromRef": true
+    },
+    "groups": {
+      "guardrails": {
+        "projects": ["node-guardrails", "angular-guardrails"],
+        "projectsRelationship": "fixed",
+        "releaseTag": {
+          "pattern": "v{version}"
+        },
+        "changelog": {
+          "createRelease": "github"
+        }
+      }
     }
   },
   "targetDefaults": {
