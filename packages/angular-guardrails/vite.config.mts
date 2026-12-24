@@ -36,7 +36,11 @@ export default defineConfig(() => ({
     },
     rolldownOptions: {
       // External packages that should not be bundled into your library.
+      // Node builtins must be external: without this the browser-targeted
+      // build replaces them with empty stubs, so rules using fs/path throw
+      // at runtime (e.g. "p.resolve is not a function").
       external: [
+        /^node:/,
         '@murdough-solutions/eslint-utils',
         '@typescript-eslint/utils',
         '@angular-eslint/template-parser',
