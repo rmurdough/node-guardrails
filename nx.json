@@ -66,7 +66,12 @@
     },
     "groups": {
       "guardrails": {
-        "projects": ["eslint-utils", "node-guardrails", "angular-guardrails"],
+        "projects": [
+          "eslint-utils",
+          "node-guardrails",
+          "angular-guardrails",
+          "typeorm-guardrails"
+        ],
         "projectsRelationship": "fixed",
         "releaseTag": {
           "pattern": "v{version}"

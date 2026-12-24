@@ -36,6 +36,13 @@ export default [
               ],
             },
             {
+              sourceTag: 'scope:typeorm-guardrails',
+              onlyDependOnLibsWithTags: [
+                'scope:typeorm-guardrails',
+                'scope:eslint-utils',
+              ],
+            },
+            {
               sourceTag: 'scope:eslint-utils',
               onlyDependOnLibsWithTags: ['scope:eslint-utils'],
             },

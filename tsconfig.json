@@ -11,6 +11,9 @@
     },
     {
       "path": "./packages/eslint-utils"
+    },
+    {
+      "path": "./packages/typeorm-guardrails"
     }
   ],
   "compilerOptions": {}
