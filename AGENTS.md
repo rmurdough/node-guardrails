@@ -111,8 +111,8 @@ npx nx format:check
 
 - Never commit directly to `main`
 - Always work on a feature branch
-- Merges to `main` trigger CI (lint, test, build, typecheck, format check) and
-  automated versioning + publish
+- Pull requests trigger CI (lint, test, build, typecheck, format check)
+- Merges to `main` trigger automated versioning + publish (`release.yml`)
 
 ---
 
