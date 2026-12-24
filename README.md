@@ -12,8 +12,9 @@ conventions.
 | ----------------------------------------------------------------------- | -------------------------- | --------------------------------------- |
 | [`@murdough-solutions/node-guardrails`](packages/node-guardrails)       | `scope:node-guardrails`    | ESLint rules and guardrails for Node.js |
 | [`@murdough-solutions/angular-guardrails`](packages/angular-guardrails) | `scope:angular-guardrails` | ESLint rules and guardrails for Angular |
+| [`@murdough-solutions/typeorm-guardrails`](packages/typeorm-guardrails) | `scope:typeorm-guardrails` | ESLint rules and guardrails for TypeORM |
 
-Both packages are publishable, ESM-first, built with Vite (types via
+All packages are publishable, ESM-first, built with Vite (types via
 `vite-plugin-dts`), unit-tested with Vitest, and linted with ESLint.
 
 ## 🚀 Quick Start
@@ -62,6 +63,7 @@ keeps each scope self-contained:
 | -------------------------- | -------------------------- |
 | `scope:node-guardrails`    | `scope:node-guardrails`    |
 | `scope:angular-guardrails` | `scope:angular-guardrails` |
+| `scope:typeorm-guardrails` | `scope:typeorm-guardrails` |
 
 The ESLint configuration enforces these boundaries, preventing accidental
 cross-package coupling.
@@ -71,13 +73,13 @@ cross-package coupling.
 Releases are fully automated with [Nx Release](https://nx.dev/docs/features/manage-releases):
 every push to `main` is analyzed for [conventional commits](https://www.conventionalcommits.org),
 and when the commits warrant a new version, the
-[`Release` workflow](.github/workflows/release.yml) versions both packages,
-creates the `v{version}` tag and a GitHub Release, and publishes both packages
+[`Release` workflow](.github/workflows/release.yml) versions every package,
+creates the `v{version}` tag and a GitHub Release, and publishes every package
 to npm via [Trusted Publishing](https://docs.npmjs.com/trusted-publishers)
 (OIDC — no `NPM_TOKEN` or other long-lived secret anywhere; provenance
 attestations are generated automatically).
 
-Both packages share a **fixed release group** (`guardrails` in `nx.json`), so
+All packages share a **fixed release group** (`guardrails` in `nx.json`), so
 they are always versioned and published together under a single tag
 (e.g. `v0.0.2`).
 
@@ -115,6 +117,7 @@ once** — so the first publish is bootstrapped with a token:
    npx nx run-many -t build
    npm publish -w @murdough-solutions/node-guardrails
    npm publish -w @murdough-solutions/angular-guardrails
+   npm publish -w @murdough-solutions/typeorm-guardrails
    ```
 
 3. For **each** package, open its npm settings → **Trusted Publisher →
@@ -137,7 +140,7 @@ once** — so the first publish is bootstrapped with a token:
    uses OIDC, not tokens.
 
 > The workflow filename is referenced by the trusted-publisher config — if you
-> rename `.github/workflows/release.yml`, update both packages on npmjs.com.
+> rename `.github/workflows/release.yml`, update every package on npmjs.com.
 
 ### Day to day
 
