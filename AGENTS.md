@@ -13,9 +13,10 @@ collections of ESLint rules and conventions published to npm:
 packages/
   node-guardrails/    → @murdough-solutions/node-guardrails    (Node.js ESLint rules)
   angular-guardrails/ → @murdough-solutions/angular-guardrails (Angular ESLint rules)
+  eslint-utils/       → @murdough-solutions/eslint-utils       (helpers shared by both rule packages)
 ```
 
-Both packages are publishable, ESM-first, built with Vite (types via
+All three packages are publishable, ESM-first, built with Vite (types via
 `vite-plugin-dts`), unit-tested with Vitest, and linted with ESLint flat config.
 
 ---
@@ -24,7 +25,7 @@ Both packages are publishable, ESM-first, built with Vite (types via
 
 - **Leave no incremental tech debt.** When a change replaces a pattern, migrate every caller and delete the old code in the same PR — no parallel old/new paths, compatibility shims, adapters or "migrate later" leftovers, unless the developer explicitly approves a staged rollout.
 - **Delete what the change makes dead:** unused helpers, types, exports, config entries, lint exclusions, tests and docs that refer to the old design.
-- **Don't duplicate plumbing.** If the same logic appears in more than one package, extract it into the package that owns it and use it everywhere. (The two guardrail packages are deliberately scope-isolated — see **Module Boundaries** — so shared _test harness_ code is duplicated on purpose; shared _rule logic_ is not.)
+- **Don't duplicate plumbing.** If the same logic appears in more than one package, extract it into the package that owns it and use it everywhere. Shared rule-export helpers live in `packages/eslint-utils` (`scope:eslint-utils`), which both rule packages may depend on. The two guardrail packages are otherwise deliberately scope-isolated (see **Module Boundaries**); shared _test harness_ code (`src/utils/rule-tester.ts`) is duplicated on purpose — it is test-only, couples to vitest and each package's parser setup, and never ships.
 - **Keep docs, comments and AGENTS.md in step with the code in the same PR** — no stale references to removed code or old behaviour.
 - **Unreleased public API can be changed or removed outright** — don't deprecate something that never shipped.
 - **No `TODO`/`FIXME` without an explanation** of why it exists and what unblocks it.
@@ -54,9 +55,14 @@ Applies to both `node-guardrails` and `angular-guardrails`.
   imports at runtime (e.g. `@typescript-eslint/utils`, `typescript`) must be
   listed in `dependencies`/`peerDependencies` _and_ marked external in the
   package's `vite.config.mts`.
+- **`eslint` peer dependency:** rule packages declare `eslint` as a peer
+  dependency for consumers (published rule types reference
+  `Rule.RuleModule`) without importing it in their own source, so
+  `@nx/dependency-checks` lists it under `ignoredDependencies` with a reason.
 - **Module boundaries:** `@nx/enforce-module-boundaries` (root
   `eslint.config.mjs`) keeps each scope self-contained — `scope:node-guardrails`
-  never imports from `scope:angular-guardrails` and vice versa.
+  and `scope:angular-guardrails` never import from each other; both may depend
+  on `scope:eslint-utils`.
 
 ---
 
@@ -94,7 +100,7 @@ npx nx format:check
 
 ## Release Strategy
 
-- **Fixed release group** (`guardrails` in `nx.json`): both packages are always
+- **Fixed release group** (`guardrails` in `nx.json`): all packages are always
   versioned and published together under a single tag (e.g. `v0.0.2`).
 - Conventional commits drive version bumps (`feat:` → minor, `fix:` → patch,
   `BREAKING CHANGE:` → major); releases are automated with Nx Release on merge

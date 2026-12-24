@@ -66,7 +66,7 @@
     },
     "groups": {
       "guardrails": {
-        "projects": ["node-guardrails", "angular-guardrails"],
+        "projects": ["eslint-utils", "node-guardrails", "angular-guardrails"],
         "projectsRelationship": "fixed",
         "releaseTag": {
           "pattern": "v{version}"
