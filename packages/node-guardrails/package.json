@@ -33,7 +33,7 @@
     ]
   },
   "dependencies": {
-    "@murdough-solutions/eslint-utils": "^0.0.1",
+    "@murdough-solutions/eslint-utils": "*",
     "@typescript-eslint/utils": "^8.73.0"
   },
   "peerDependencies": {

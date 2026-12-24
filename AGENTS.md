@@ -102,6 +102,9 @@ npx nx format:check
 
 - **Fixed release group** (`guardrails` in `nx.json`): all packages are always
   versioned and published together under a single tag (e.g. `v0.0.2`).
+- Inter-package dependencies within the group use the `"*"` range: any
+  narrower range goes stale on the next bump and `nx release` refuses to
+  version (`preserveMatchingDependencyRanges`).
 - Conventional commits drive version bumps (`feat:` → minor, `fix:` → patch,
   `BREAKING CHANGE:` → major); releases are automated with Nx Release on merge
   to `main` (Trusted Publishing / OIDC to npm).
