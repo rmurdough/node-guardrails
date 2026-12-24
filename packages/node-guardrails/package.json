@@ -31,5 +31,15 @@
       "scope:node-guardrails"
     ]
   },
-  "dependencies": {}
+  "dependencies": {
+    "@typescript-eslint/utils": "^8.73.0"
+  },
+  "peerDependencies": {
+    "eslint": ">=10",
+    "typescript": ">=6.0.0 <7.0.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "^8.73.0",
+    "vitest": "^5.1.0"
+  }
 }

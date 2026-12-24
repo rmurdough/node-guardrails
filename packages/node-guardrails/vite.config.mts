@@ -36,7 +36,7 @@ export default defineConfig(() => ({
     },
     rolldownOptions: {
       // External packages that should not be bundled into your library.
-      external: [],
+      external: ['@typescript-eslint/utils', 'typescript'],
     },
   },
   test: {
