@@ -11,6 +11,8 @@
   "include": ["src/**/*.ts"],
   "references": [],
   "exclude": [
+    "src/rules/fixtures/**",
+    "src/utils/rule-tester.ts",
     "vite.config.ts",
     "vite.config.mts",
     "vitest.config.ts",

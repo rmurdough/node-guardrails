@@ -1,0 +1,127 @@
+# AGENTS.md — node-guardrails
+
+Conventions and rules for AI agents and developers working in this repo.
+
+---
+
+## Repo Purpose
+
+TypeScript monorepo (Nx) hosting the `@murdough-solutions` guardrail packages —
+collections of ESLint rules and conventions published to npm:
+
+```
+packages/
+  node-guardrails/    → @murdough-solutions/node-guardrails    (Node.js ESLint rules)
+  angular-guardrails/ → @murdough-solutions/angular-guardrails (Angular ESLint rules)
+```
+
+Both packages are publishable, ESM-first, built with Vite (types via
+`vite-plugin-dts`), unit-tested with Vitest, and linted with ESLint flat config.
+
+---
+
+## Refactoring and Tech Debt
+
+- **Leave no incremental tech debt.** When a change replaces a pattern, migrate every caller and delete the old code in the same PR — no parallel old/new paths, compatibility shims, adapters or "migrate later" leftovers, unless the developer explicitly approves a staged rollout.
+- **Delete what the change makes dead:** unused helpers, types, exports, config entries, lint exclusions, tests and docs that refer to the old design.
+- **Don't duplicate plumbing.** If the same logic appears in more than one package, extract it into the package that owns it and use it everywhere. (The two guardrail packages are deliberately scope-isolated — see **Module Boundaries** — so shared _test harness_ code is duplicated on purpose; shared _rule logic_ is not.)
+- **Keep docs, comments and AGENTS.md in step with the code in the same PR** — no stale references to removed code or old behaviour.
+- **Unreleased public API can be changed or removed outright** — don't deprecate something that never shipped.
+- **No `TODO`/`FIXME` without an explanation** of why it exists and what unblocks it.
+
+---
+
+## ESLint Rule Package Conventions
+
+Applies to both `node-guardrails` and `angular-guardrails`.
+
+- **Layout:** one rule per file in `src/rules/`, registered in `src/index.ts`.
+  Shared helpers (`createRule`, `toEslintRule(s)`) live in `src/utils/`.
+- **Tests:** one RuleTester spec per rule (`src/rules/<rule>.spec.ts`), using
+  `ruleTester` / `typedRuleTester` from `src/utils/rule-tester.ts`. Typed specs
+  lint against `src/rules/fixtures/` — fixtures are excluded from lint and from
+  the published package.
+- **Every rule ships with its spec in the same change** — a rule without a
+  passing spec is not done.
+- **Messages are generic:** `<what's wrong>. <how to fix>.` — no references to
+  any consuming repo's docs or packages.
+- **Type-aware rules** declare `requiresTypeChecking: true` in `meta.docs` and
+  are tested with `typedRuleTester` (project service against the fixtures
+  tsconfig).
+- **ESM:** this repo builds ESM with `moduleResolution: nodenext` — relative
+  imports in `src/` must carry the `.js` extension.
+- **Runtime dependencies stay out of the bundle:** anything a published rule
+  imports at runtime (e.g. `@typescript-eslint/utils`, `typescript`) must be
+  listed in `dependencies`/`peerDependencies` _and_ marked external in the
+  package's `vite.config.mts`.
+- **Module boundaries:** `@nx/enforce-module-boundaries` (root
+  `eslint.config.mjs`) keeps each scope self-contained — `scope:node-guardrails`
+  never imports from `scope:angular-guardrails` and vice versa.
+
+---
+
+## Lint
+
+The lint config is the source of truth: the root `eslint.config.mjs` plus each
+project's `eslint.config.mjs`.
+
+- **Lint fails on any warning.**
+- **Fix the code rather than disabling a rule.** Do not disable
+  `no-unused-vars` — prefix unused parameters with `_` or omit them.
+- **Every `eslint-disable` comment needs a reason:**
+  `// eslint-disable-next-line <rule> -- <reason>`. Blanket, whole-file and
+  inline-config (`/* eslint rule: off */`) comments are banned.
+
+---
+
+## Commands
+
+```bash
+# Everything CI runs, for every project
+npx nx run-many -t lint test build typecheck
+
+# Per-package
+npx nx build node-guardrails
+npx nx test node-guardrails
+npx nx lint node-guardrails
+npx nx typecheck node-guardrails
+
+# Formatting
+npx nx format:check
+```
+
+---
+
+## Release Strategy
+
+- **Fixed release group** (`guardrails` in `nx.json`): both packages are always
+  versioned and published together under a single tag (e.g. `v0.0.2`).
+- Conventional commits drive version bumps (`feat:` → minor, `fix:` → patch,
+  `BREAKING CHANGE:` → major); releases are automated with Nx Release on merge
+  to `main` (Trusted Publishing / OIDC to npm).
+- **Never use a `!` breaking-change marker (or a `BREAKING CHANGE:` footer) in a
+  commit/PR title on your own initiative.** A major version bump is a decision
+  for the developer/reviewer to make explicitly. If a change is breaking, say so
+  plainly in the PR body and let the human decide the versioning strategy. Only
+  add `!`/`BREAKING CHANGE:` when the developer explicitly instructs it.
+
+---
+
+## Branch Strategy
+
+- Never commit directly to `main`
+- Always work on a feature branch
+- Pull requests trigger CI (lint, test, build, typecheck, format check)
+- Merges to `main` trigger automated versioning + publish (`release.yml`)
+
+---
+
+## Pre-Work Checklist for AI Agents
+
+1. Read this file in full before starting any work
+2. Check current branch — never work on `main`
+3. Follow all lint rules — do not disable them without explicit user approval
+4. Every new rule ships with a RuleTester spec covering valid and invalid cases
+5. Run `npx nx run-many -t lint test build typecheck` before committing
+6. Follow **Refactoring and Tech Debt** — a change that replaces a pattern
+   migrates every caller and deletes the old code in the same PR

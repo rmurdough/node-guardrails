@@ -1,5 +1,7 @@
 # Node Guardrails
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A TypeScript monorepo powered by [Nx](https://nx.dev), hosting the
 `@murdough-solutions` guardrail packages — collections of ESLint rules and
 conventions.
