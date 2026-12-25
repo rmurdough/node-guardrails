@@ -1,5 +1,6 @@
 export * from './lib/node-guardrails.js';
 import requireDispose from './rules/require-dispose.js';
+import requireImmutableDates from './rules/require-immutable-dates.js';
 import requirePrimitiveString from './rules/require-primitive-string.js';
 import requirePrimitiveNumber from './rules/require-primitive-number.js';
 import requirePrimitiveBoolean from './rules/require-primitive-boolean.js';
@@ -11,6 +12,7 @@ import { toEslintRules } from '@murdough-solutions/eslint-utils';
 
 export const rules = toEslintRules({
   'require-dispose': requireDispose,
+  'require-immutable-dates': requireImmutableDates,
   'require-primitive-string': requirePrimitiveString,
   'require-primitive-number': requirePrimitiveNumber,
   'require-primitive-boolean': requirePrimitiveBoolean,

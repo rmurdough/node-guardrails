@@ -44,6 +44,34 @@ program, so your parser options must enable type information
 (`projectService` / `project`, per the
 [typescript-eslint docs](https://typescript-eslint.io/linting/typed-linting/)).
 
+### require-immutable-dates
+
+Dates should be treated as immutable: every mutating `Date.prototype` method
+is banned — `setTime`, `setMilliseconds`, `setUTCMilliseconds`, `setSeconds`,
+`setUTCSeconds`, `setMinutes`, `setUTCMinutes`, `setHours`, `setUTCHours`,
+`setDate`, `setUTCDate`, `setMonth`, `setUTCMonth`, `setFullYear`,
+`setUTCFullYear` and the Annex B `setYear`. Build a new `Date` (or use a date
+utility library) instead of mutating an existing one.
+
+```ts
+// invalid
+const cutoff = new Date(start);
+cutoff.setMonth(cutoff.getMonth() + 1);
+
+// valid
+const cutoff = new Date(start);
+const nextMonth = new Date(
+  cutoff.getFullYear(),
+  cutoff.getMonth() + 1,
+  cutoff.getDate(),
+);
+```
+
+This rule is type-aware: only calls on receivers whose type resolves to
+`Date` — or a subclass of it — are reported, so other objects that happen to
+have a `setMonth` method are not flagged. Like `require-dispose`, it requires
+type information in your parser options (`projectService` / `project`).
+
 ### require-primitive-string
 
 Require primitive strings instead of the `String` wrapper. Calling or

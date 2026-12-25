@@ -2,23 +2,107 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A TypeScript monorepo powered by [Nx](https://nx.dev), hosting the
-`@murdough-solutions` guardrail packages — collections of ESLint rules and
-conventions.
+A public TypeScript monorepo powered by [Nx](https://nx.dev), publishing the
+`@murdough-solutions` guardrail packages — open-source collections of ESLint
+rules and conventions for Node.js, Angular, TypeORM and NestJS projects,
+available on npm.
 
 ## 📦 Packages
 
-| Package                                                                 | Tag                        | Description                             |
-| ----------------------------------------------------------------------- | -------------------------- | --------------------------------------- |
-| [`@murdough-solutions/node-guardrails`](packages/node-guardrails)       | `scope:node-guardrails`    | ESLint rules and guardrails for Node.js |
-| [`@murdough-solutions/angular-guardrails`](packages/angular-guardrails) | `scope:angular-guardrails` | ESLint rules and guardrails for Angular |
-| [`@murdough-solutions/typeorm-guardrails`](packages/typeorm-guardrails) | `scope:typeorm-guardrails` | ESLint rules and guardrails for TypeORM |
-| [`@murdough-solutions/nestjs-guardrails`](packages/nestjs-guardrails)   | `scope:nestjs-guardrails`  | ESLint rules and guardrails for NestJS  |
+| Package                                                                 | Tag                        | Description                                    |
+| ----------------------------------------------------------------------- | -------------------------- | ---------------------------------------------- |
+| [`@murdough-solutions/node-guardrails`](packages/node-guardrails)       | `scope:node-guardrails`    | ESLint rules and guardrails for Node.js        |
+| [`@murdough-solutions/angular-guardrails`](packages/angular-guardrails) | `scope:angular-guardrails` | ESLint rules and guardrails for Angular        |
+| [`@murdough-solutions/typeorm-guardrails`](packages/typeorm-guardrails) | `scope:typeorm-guardrails` | ESLint rules and guardrails for TypeORM        |
+| [`@murdough-solutions/nestjs-guardrails`](packages/nestjs-guardrails)   | `scope:nestjs-guardrails`  | ESLint rules and guardrails for NestJS         |
+| [`@murdough-solutions/eslint-utils`](packages/eslint-utils)             | `scope:eslint-utils`       | Shared rule helpers used by the packages above |
 
 All packages are publishable, ESM-first, built with Vite (types via
 `vite-plugin-dts`), unit-tested with Vitest, and linted with ESLint.
 
-## 🚀 Quick Start
+## 🚀 Getting Started
+
+Install the package for your stack, then register its rules as an ESLint
+plugin in your flat config:
+
+```bash
+npm install -D @murdough-solutions/node-guardrails
+```
+
+```js
+// eslint.config.mjs
+import { rules } from '@murdough-solutions/node-guardrails';
+
+export default [
+  {
+    plugins: {
+      'node-guardrails': { rules },
+    },
+    rules: {
+      'node-guardrails/require-dispose': 'error',
+    },
+  },
+];
+```
+
+Every rule package exports the same `rules` object — swap the package and the
+rule-name prefix to use a different stack. Rules marked _type-aware_ below
+additionally require TypeScript type information in your parser options
+(`projectService` or `project`), and Angular template rules require
+[`@angular-eslint/template-parser`](https://github.com/angular-eslint/angular-eslint).
+
+## 📋 Rules by Package
+
+### [`@murdough-solutions/node-guardrails`](https://www.npmjs.com/package/@murdough-solutions/node-guardrails)
+
+ESLint rules for Node.js and TypeScript codebases: explicit resource
+disposal, immutable dates and primitive-first typing.
+
+| Rule                        | What it checks                                                                                                                                                                                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `require-dispose`           | _Type-aware._ Objects implementing `Symbol.dispose` / `Symbol.asyncDispose` must be disposed — declared with `using` / `await using`, or via an explicit `[Symbol.dispose]()` / `[Symbol.asyncDispose]()` call (e.g. in an `afterAll` hook or `finally`). |
+| `require-immutable-dates`   | _Type-aware._ Bans every mutating `Date` method (`setMonth`, `setFullYear`, `setTime`, `setUTC*`, …) on `Date`-typed receivers — create a new `Date` instead of mutating an existing one. Non-`Date` objects with the same method names are not flagged.  |
+| `require-primitive-string`  | Bans the `String` wrapper (`String(...)`, `new String(...)`) and the `String` type in type positions — use template literals and `string` instead (`String.raw` stays allowed).                                                                           |
+| `require-primitive-number`  | Bans the `Number` wrapper and the `Number` type — use `parseFloat` / `parseInt(str, 10)` and `number` instead (`Number.MAX_SAFE_INTEGER` stays allowed).                                                                                                  |
+| `require-primitive-boolean` | Bans the `Boolean` wrapper and the `Boolean` type — use explicit boolean checks and `boolean` instead.                                                                                                                                                    |
+
+### [`@murdough-solutions/angular-guardrails`](https://www.npmjs.com/package/@murdough-solutions/angular-guardrails)
+
+Template- and component-based Angular rules: forms correctness and RxJS
+lifecycle hygiene.
+
+| Rule                                        | What it checks                                                                                                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-nested-form`                            | Disallows a `<form>` nested inside another `<form>`, directly or through a child component that renders one. Configurable via `componentRoots` for walking `@Component` declarations. |
+| `no-subscribe-in-constructor-or-ng-on-init` | Disallows `subscribe()` calls in a component constructor or `ngOnInit` — bind observables in the template with the `\| async` pipe instead.                                           |
+| `require-form-for-form-group`               | Requires the `formGroup` / `formArray` directives to be placed on a `<form>` element.                                                                                                 |
+
+### [`@murdough-solutions/typeorm-guardrails`](https://www.npmjs.com/package/@murdough-solutions/typeorm-guardrails)
+
+TypeORM query-API rules that keep repository result handling explicit and
+typed.
+
+| Rule                       | What it checks                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `no-find-by-index`         | Disallows indexing the result of `findBy()` (`[0]`, `.at(0)`, array destructuring) — use `findOneBy()` instead. |
+| `require-typed-raw-result` | Requires a type argument on `getRawOne()` / `getRawMany()` so raw query results stay typed.                     |
+
+### [`@murdough-solutions/nestjs-guardrails`](https://www.npmjs.com/package/@murdough-solutions/nestjs-guardrails)
+
+NestJS dependency-injection rules.
+
+| Rule                       | What it checks                                                                                                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `require-inject-decorator` | Requires an explicit injection decorator on every constructor parameter of an `@Injectable()` class — type-only resolution fails at runtime for interfaces or ambiguous tokens. Auto-fixable. |
+
+### `@murdough-solutions/eslint-utils`
+
+No rules — the shared building block the rule packages are built on: it
+re-types [typescript-eslint](https://typescript-eslint.io) rule modules as
+plain ESLint rule modules (`toEslintRule` / `toEslintRules`). Install it only
+if you are building your own rule package on the same conventions.
+
+## 🛠️ Development
 
 ```bash
 # Install dependencies
@@ -100,51 +184,6 @@ Merges without bump-worthy commits (docs, chore, …) produce no release — the
 workflow completes as a no-op. Note that while versions are below `1.0.0` nx
 applies conservative bumps: a lone `feat:` against `0.0.1` produced `0.0.2`
 (the last digit), not `0.1.0`.
-
-### One-time npm setup
-
-The trusted-publisher configuration lives on each package's settings page on
-npmjs.com, which only exists **after the package has been published at least
-once** — so the first publish is bootstrapped with a token:
-
-1. Create the `@murdough-solutions` organization on
-   [npmjs.com/org/create](https://www.npmjs.com/org/create).
-2. Bootstrap the first publish (one time, from your machine — publish at the
-   on-disk version `0.0.1`; the first automated release will be `0.0.2`):
-
-   ```bash
-   # Authenticate with a granular access token that can publish to the org
-   # (npmjs.com → Settings → Access Tokens), or use `npm login`.
-   npm login
-   npx nx run-many -t build
-   npm publish -w @murdough-solutions/eslint-utils
-   npm publish -w @murdough-solutions/node-guardrails
-   npm publish -w @murdough-solutions/angular-guardrails
-   npm publish -w @murdough-solutions/typeorm-guardrails
-   npm publish -w @murdough-solutions/nestjs-guardrails
-   ```
-
-3. For **each** package, open its npm settings → **Trusted Publisher →
-   GitHub Actions** and configure:
-
-   | Field             | Value             |
-   | ----------------- | ----------------- |
-   | Organization/user | `rmurdough`       |
-   | Repository        | `node-guardrails` |
-   | Workflow filename | `release.yml`     |
-   | Environment       | _(leave empty)_   |
-
-   > ⚠️ A trusted-publisher configuration expires if the first publish through
-   > it does not happen within **2 days** of creating it — merge a `feat:`/`fix:`
-   > commit to `main` promptly after configuring.
-
-4. Optional hardening once the first automated release succeeds: in each
-   package's **Settings → Publishing access**, enable "Require two-factor
-   authentication and disallow tokens". Trusted publishing keeps working — it
-   uses OIDC, not tokens.
-
-> The workflow filename is referenced by the trusted-publisher config — if you
-> rename `.github/workflows/release.yml`, update every package on npmjs.com.
 
 ### Day to day
 
