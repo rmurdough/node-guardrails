@@ -13,10 +13,12 @@ collections of ESLint rules and conventions published to npm:
 packages/
   node-guardrails/    → @murdough-solutions/node-guardrails    (Node.js ESLint rules)
   angular-guardrails/ → @murdough-solutions/angular-guardrails (Angular ESLint rules)
-  eslint-utils/       → @murdough-solutions/eslint-utils       (helpers shared by both rule packages)
+  typeorm-guardrails/ → @murdough-solutions/typeorm-guardrails (TypeORM ESLint rules)
+  nestjs-guardrails/  → @murdough-solutions/nestjs-guardrails  (NestJS ESLint rules)
+  eslint-utils/       → @murdough-solutions/eslint-utils       (helpers shared by the rule packages)
 ```
 
-All three packages are publishable, ESM-first, built with Vite (types via
+All five packages are publishable, ESM-first, built with Vite (types via
 `vite-plugin-dts`), unit-tested with Vitest, and linted with ESLint flat config.
 
 ---

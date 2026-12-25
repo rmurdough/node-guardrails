@@ -43,6 +43,13 @@ export default [
               ],
             },
             {
+              sourceTag: 'scope:nestjs-guardrails',
+              onlyDependOnLibsWithTags: [
+                'scope:nestjs-guardrails',
+                'scope:eslint-utils',
+              ],
+            },
+            {
               sourceTag: 'scope:eslint-utils',
               onlyDependOnLibsWithTags: ['scope:eslint-utils'],
             },

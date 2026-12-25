@@ -13,6 +13,7 @@ conventions.
 | [`@murdough-solutions/node-guardrails`](packages/node-guardrails)       | `scope:node-guardrails`    | ESLint rules and guardrails for Node.js |
 | [`@murdough-solutions/angular-guardrails`](packages/angular-guardrails) | `scope:angular-guardrails` | ESLint rules and guardrails for Angular |
 | [`@murdough-solutions/typeorm-guardrails`](packages/typeorm-guardrails) | `scope:typeorm-guardrails` | ESLint rules and guardrails for TypeORM |
+| [`@murdough-solutions/nestjs-guardrails`](packages/nestjs-guardrails)   | `scope:nestjs-guardrails`  | ESLint rules and guardrails for NestJS  |
 
 All packages are publishable, ESM-first, built with Vite (types via
 `vite-plugin-dts`), unit-tested with Vitest, and linted with ESLint.
@@ -59,11 +60,12 @@ no build step needed during development. Published consumers resolve to
 `@nx/enforce-module-boundaries` (configured in the root `eslint.config.mjs`)
 keeps each scope self-contained:
 
-| Scope                      | Can Import From            |
-| -------------------------- | -------------------------- |
-| `scope:node-guardrails`    | `scope:node-guardrails`    |
-| `scope:angular-guardrails` | `scope:angular-guardrails` |
-| `scope:typeorm-guardrails` | `scope:typeorm-guardrails` |
+| Scope                      | Can Import From                                  |
+| -------------------------- | ------------------------------------------------ |
+| `scope:node-guardrails`    | `scope:node-guardrails`, `scope:eslint-utils`    |
+| `scope:angular-guardrails` | `scope:angular-guardrails`, `scope:eslint-utils` |
+| `scope:typeorm-guardrails` | `scope:typeorm-guardrails`, `scope:eslint-utils` |
+| `scope:nestjs-guardrails`  | `scope:nestjs-guardrails`, `scope:eslint-utils`  |
 
 The ESLint configuration enforces these boundaries, preventing accidental
 cross-package coupling.
@@ -176,7 +178,10 @@ npx nx release publish --registry=http://localhost:4873
 ```
 ├── packages/
 │   ├── node-guardrails/    [scope:node-guardrails]    - Node.js guardrails (publishable)
-│   └── angular-guardrails/ [scope:angular-guardrails] - Angular guardrails (publishable)
+│   ├── angular-guardrails/ [scope:angular-guardrails] - Angular guardrails (publishable)
+│   ├── typeorm-guardrails/ [scope:typeorm-guardrails] - TypeORM guardrails (publishable)
+│   ├── nestjs-guardrails/  [scope:nestjs-guardrails]  - NestJS guardrails (publishable)
+│   └── eslint-utils/       [scope:eslint-utils]       - Shared rule helpers (publishable)
 ├── nx.json             - Nx configuration
 ├── tsconfig.base.json  - Shared TypeScript settings (incl. customConditions)
 ├── tsconfig.json       - Root project references
