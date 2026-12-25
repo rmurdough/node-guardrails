@@ -1,5 +1,8 @@
 export * from './lib/node-guardrails.js';
 import requireDispose from './rules/require-dispose.js';
+import requirePrimitiveString from './rules/require-primitive-string.js';
+import requirePrimitiveNumber from './rules/require-primitive-number.js';
+import requirePrimitiveBoolean from './rules/require-primitive-boolean.js';
 import { toEslintRules } from '@murdough-solutions/eslint-utils';
 
 // Option types are declared here (not re-exported from the rules) so the
@@ -8,4 +11,7 @@ import { toEslintRules } from '@murdough-solutions/eslint-utils';
 
 export const rules = toEslintRules({
   'require-dispose': requireDispose,
+  'require-primitive-string': requirePrimitiveString,
+  'require-primitive-number': requirePrimitiveNumber,
+  'require-primitive-boolean': requirePrimitiveBoolean,
 });
