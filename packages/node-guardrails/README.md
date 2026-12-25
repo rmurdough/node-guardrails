@@ -47,48 +47,60 @@ program, so your parser options must enable type information
 ### require-primitive-string
 
 Require primitive strings instead of the `String` wrapper. Calling or
-constructing `String(...)` / `new String(...)` is banned; use template
-literals or primitive string operations instead. Reading properties off the
-wrapper namespace (`String.raw`) stays allowed.
+constructing `String(...)` / `new String(...)` is banned, and so is using the
+`String` type in type positions (annotations, `as`, generics, `implements`);
+use the primitive `string` type, template literals or primitive string
+operations instead. Reading properties off the wrapper namespace (`String.raw`)
+stays allowed.
 
 ```ts
 // invalid
 const s = String(value);
 const boxed = new String(value);
+let text: String;
 
 // valid
 const s = `${value}`;
+let text: string;
 ```
 
 ### require-primitive-number
 
 Require primitive numbers instead of the `Number` wrapper. Use
 `parseFloat(str)` for decimal values or `parseInt(str, 10)` for integers
-instead of `Number(...)` coercion. Reading properties off the wrapper
-namespace (`Number.MAX_SAFE_INTEGER`) stays allowed.
+instead of `Number(...)` coercion, and the primitive `number` type instead of
+the `Number` type in type positions (annotations, `as`, generics,
+`implements`). Reading properties off the wrapper namespace
+(`Number.MAX_SAFE_INTEGER`) stays allowed.
 
 ```ts
 // invalid
 const n = Number(input);
 const boxed = new Number(input);
+let count: Number;
 
 // valid
 const n = parseFloat(input);
 const i = parseInt(input, 10);
+let count: number;
 ```
 
 ### require-primitive-boolean
 
 Require primitive booleans instead of the `Boolean` wrapper. Use explicit
-boolean checks instead of `Boolean(...)` coercion.
+boolean checks instead of `Boolean(...)` coercion, and the primitive `boolean`
+type instead of the `Boolean` type in type positions (annotations, `as`,
+generics, `implements`).
 
 ```ts
 // invalid
 const b = Boolean(value);
 const boxed = new Boolean(value);
+let enabled: Boolean;
 
 // valid
 const b = value !== null && value !== undefined;
+let enabled: boolean;
 ```
 
 These three rules are purely syntactic — no type information is required.
