@@ -27,7 +27,7 @@ All five packages are publishable, ESM-first, built with Vite (types via
 
 - **Leave no incremental tech debt.** When a change replaces a pattern, migrate every caller and delete the old code in the same PR — no parallel old/new paths, compatibility shims, adapters or "migrate later" leftovers, unless the developer explicitly approves a staged rollout.
 - **Delete what the change makes dead:** unused helpers, types, exports, config entries, lint exclusions, tests and docs that refer to the old design.
-- **Don't duplicate plumbing.** If the same logic appears in more than one package, extract it into the package that owns it and use it everywhere. Shared rule-export helpers live in `packages/eslint-utils` (`scope:eslint-utils`), which both rule packages may depend on. The two guardrail packages are otherwise deliberately scope-isolated (see **Module Boundaries**); shared _test harness_ code (`src/utils/rule-tester.ts`) is duplicated on purpose — it is test-only, couples to vitest and each package's parser setup, and never ships.
+- **Don't duplicate plumbing.** If the same logic appears in more than one package, extract it into the package that owns it and use it everywhere. Shared rule-export helpers live in `packages/eslint-utils` (`scope:eslint-utils`), which the rule packages may depend on. The guardrail packages are otherwise deliberately scope-isolated (see **Module Boundaries**); shared _test harness_ code (`src/utils/rule-tester.ts`) is duplicated on purpose — it is test-only, couples to vitest and each package's parser setup, and never ships.
 - **Keep docs, comments and AGENTS.md in step with the code in the same PR** — no stale references to removed code or old behaviour.
 - **Unreleased public API can be changed or removed outright** — don't deprecate something that never shipped.
 - **No `TODO`/`FIXME` without an explanation** of why it exists and what unblocks it.
@@ -36,7 +36,8 @@ All five packages are publishable, ESM-first, built with Vite (types via
 
 ## ESLint Rule Package Conventions
 
-Applies to both `node-guardrails` and `angular-guardrails`.
+Applies to all four rule packages (`node-guardrails`, `angular-guardrails`,
+`typeorm-guardrails`, `nestjs-guardrails`).
 
 - **Layout:** one rule per file in `src/rules/`, registered in `src/index.ts`.
   Shared helpers (`createRule`, `toEslintRule(s)`) live in `src/utils/`.
@@ -62,9 +63,10 @@ Applies to both `node-guardrails` and `angular-guardrails`.
   `Rule.RuleModule`) without importing it in their own source, so
   `@nx/dependency-checks` lists it under `ignoredDependencies` with a reason.
 - **Module boundaries:** `@nx/enforce-module-boundaries` (root
-  `eslint.config.mjs`) keeps each scope self-contained — `scope:node-guardrails`
-  and `scope:angular-guardrails` never import from each other; both may depend
-  on `scope:eslint-utils`.
+  `eslint.config.mjs`) keeps each rule scope self-contained —
+  `scope:node-guardrails`, `scope:angular-guardrails`,
+  `scope:typeorm-guardrails` and `scope:nestjs-guardrails` never import from
+  each other; each may depend on `scope:eslint-utils`.
 
 ---
 

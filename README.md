@@ -117,9 +117,11 @@ once** — so the first publish is bootstrapped with a token:
    # (npmjs.com → Settings → Access Tokens), or use `npm login`.
    npm login
    npx nx run-many -t build
+   npm publish -w @murdough-solutions/eslint-utils
    npm publish -w @murdough-solutions/node-guardrails
    npm publish -w @murdough-solutions/angular-guardrails
    npm publish -w @murdough-solutions/typeorm-guardrails
+   npm publish -w @murdough-solutions/nestjs-guardrails
    ```
 
 3. For **each** package, open its npm settings → **Trusted Publisher →
