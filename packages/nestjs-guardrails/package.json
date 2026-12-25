@@ -1,0 +1,47 @@
+{
+  "name": "@murdough-solutions/nestjs-guardrails",
+  "version": "0.0.1",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rmurdough/node-guardrails",
+    "directory": "packages/nestjs-guardrails"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "@murdough-solutions/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!**/*.tsbuildinfo"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "nx": {
+    "tags": [
+      "scope:nestjs-guardrails"
+    ]
+  },
+  "dependencies": {
+    "@murdough-solutions/eslint-utils": "*",
+    "@typescript-eslint/utils": "^8.73.0"
+  },
+  "peerDependencies": {
+    "eslint": ">=10",
+    "typescript": ">=6.0.0 <7.0.0"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "^8.73.0",
+    "vitest": "^5.1.0"
+  }
+}

@@ -70,7 +70,8 @@
           "eslint-utils",
           "node-guardrails",
           "angular-guardrails",
-          "typeorm-guardrails"
+          "typeorm-guardrails",
+          "nestjs-guardrails"
         ],
         "projectsRelationship": "fixed",
         "releaseTag": {
