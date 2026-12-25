@@ -56,11 +56,12 @@ additionally require TypeScript type information in your parser options
 ### [`@murdough-solutions/node-guardrails`](https://www.npmjs.com/package/@murdough-solutions/node-guardrails)
 
 ESLint rules for Node.js and TypeScript codebases: explicit resource
-disposal and primitive-first typing.
+disposal, immutable dates and primitive-first typing.
 
 | Rule                        | What it checks                                                                                                                                                                                                                                            |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `require-dispose`           | _Type-aware._ Objects implementing `Symbol.dispose` / `Symbol.asyncDispose` must be disposed — declared with `using` / `await using`, or via an explicit `[Symbol.dispose]()` / `[Symbol.asyncDispose]()` call (e.g. in an `afterAll` hook or `finally`). |
+| `require-immutable-dates`   | _Type-aware._ Bans every mutating `Date` method (`setMonth`, `setFullYear`, `setTime`, `setUTC*`, …) on `Date`-typed receivers — create a new `Date` instead of mutating an existing one. Non-`Date` objects with the same method names are not flagged.  |
 | `require-primitive-string`  | Bans the `String` wrapper (`String(...)`, `new String(...)`) and the `String` type in type positions — use template literals and `string` instead (`String.raw` stays allowed).                                                                           |
 | `require-primitive-number`  | Bans the `Number` wrapper and the `Number` type — use `parseFloat` / `parseInt(str, 10)` and `number` instead (`Number.MAX_SAFE_INTEGER` stays allowed).                                                                                                  |
 | `require-primitive-boolean` | Bans the `Boolean` wrapper and the `Boolean` type — use explicit boolean checks and `boolean` instead.                                                                                                                                                    |
