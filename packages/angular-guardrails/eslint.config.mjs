@@ -20,7 +20,8 @@ const eslintConfig = [
             '{projectRoot}/vite.config.{js,ts,mjs,mts}',
             // Test-only files: dependency-checks only validates the production
             // dependency sections, so test-harness imports (vitest,
-            // angular-eslint) can never be satisfied there.
+            // angular-eslint, @typescript-eslint/parser) can never be
+            // satisfied there.
             '{projectRoot}/src/**/*.spec.ts',
             '{projectRoot}/src/utils/rule-tester.ts',
           ],
