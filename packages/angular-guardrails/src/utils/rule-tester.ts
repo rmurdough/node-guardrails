@@ -1,3 +1,4 @@
+import tsParser from '@typescript-eslint/parser';
 import { templateParser } from 'angular-eslint';
 import { RuleTester } from 'eslint';
 import type { Linter } from 'eslint';
@@ -11,7 +12,7 @@ RuleTester.itOnly = it.only;
 
 type RuleTests = Parameters<RuleTester['run']>[2];
 
-class TemplateRuleTester {
+class GuardrailRuleTester {
   readonly #tester: RuleTester;
 
   constructor(config: Linter.Config) {
@@ -23,6 +24,13 @@ class TemplateRuleTester {
   }
 }
 
-export const templateRuleTester = new TemplateRuleTester({
+export const templateRuleTester = new GuardrailRuleTester({
   languageOptions: { parser: templateParser },
+});
+
+export const ruleTester = new GuardrailRuleTester({
+  languageOptions: {
+    parser: tsParser,
+    parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+  },
 });
