@@ -32,15 +32,22 @@ export default createRule<[], MessageId>({
         ) {
           return;
         }
-        // Flag only the coercing global: an undeclared identifier resolves
-        // to null here, and a declared global lives in the global scope;
-        // any local or module binding (shadow, import) is the developer's
-        // own function and stays untouched.
+        // Flag only the coercing global itself. Predefined globals —
+        // including ones a config declares via languageOptions.globals —
+        // resolve to a global-scope variable with no definitions, while a
+        // same-named declaration in the file (function, import binding, or
+        // script-mode top-level declaration) carries definitions. The defs
+        // count is what distinguishes the two, so the developer's own
+        // function is never flagged or rewritten; the null check is
+        // defense-in-depth.
         const variable = ASTUtils.findVariable(
           context.sourceCode.getScope(callee),
           callee,
         );
-        if (variable === null || variable.scope.type === 'global') {
+        if (
+          variable === null ||
+          (variable.scope.type === 'global' && variable.defs.length === 0)
+        ) {
           context.report({
             node,
             messageId: 'coercingCheck',
