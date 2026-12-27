@@ -78,11 +78,3 @@ const q = `SELECT * FROM t WHERE name ILIKE :search`;
 - `escapeFunctions` (`string[]`, default `[]`): names of functions whose call
   result is safe to interpolate (e.g. a SQL LIKE-escaping helper). Nothing is
   trusted by default.
-
-## Building
-
-Run `nx build typeorm-guardrails` to build the library.
-
-## Running unit tests
-
-Run `nx test typeorm-guardrails` to execute the unit tests via [Vitest](https://vitest.dev/).
