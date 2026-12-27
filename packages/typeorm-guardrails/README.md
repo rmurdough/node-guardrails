@@ -15,6 +15,7 @@ export default [
     },
     rules: {
       'typeorm-guardrails/no-find-by-index': 'error',
+      'typeorm-guardrails/no-unescaped-like-interpolation': 'error',
       'typeorm-guardrails/require-typed-raw-result': 'error',
     },
   },
