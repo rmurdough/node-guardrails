@@ -11,6 +11,8 @@ ruleTester.run('no-bypass-security-trust', rule, {
     'const fn = sanitizer.bypassSecurityTrustHtml;',
     // The method name does not match /^bypassSecurityTrust/.
     'sanitizer.bypassSecurity(ctx, v);',
+    // Deliberate limitation: computed access is not flagged.
+    "sanitizer['bypassSecurityTrustHtml'](html);",
   ],
   invalid: [
     {
