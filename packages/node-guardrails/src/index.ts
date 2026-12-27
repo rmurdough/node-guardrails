@@ -4,6 +4,7 @@ import requireImmutableDates from './rules/require-immutable-dates.js';
 import requirePrimitiveString from './rules/require-primitive-string.js';
 import requirePrimitiveNumber from './rules/require-primitive-number.js';
 import requirePrimitiveBoolean from './rules/require-primitive-boolean.js';
+import preferDateFns from './rules/prefer-date-fns.js';
 import { toEslintRules } from '@murdough-solutions/eslint-utils';
 
 // Option types are declared here (not re-exported from the rules) so the
@@ -16,4 +17,5 @@ export const rules = toEslintRules({
   'require-primitive-string': requirePrimitiveString,
   'require-primitive-number': requirePrimitiveNumber,
   'require-primitive-boolean': requirePrimitiveBoolean,
+  'prefer-date-fns': preferDateFns,
 });

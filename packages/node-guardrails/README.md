@@ -133,6 +133,34 @@ let enabled: boolean;
 
 These three rules are purely syntactic — no type information is required.
 
+### prefer-date-fns
+
+Prefer date-fns functions over parsing date strings with
+`new Date(string)` / `Date.parse(string)` and over calling Date component
+accessors directly. Parsing non-ISO date strings is implementation-dependent —
+only ISO 8601 is guaranteed — and silently yields Invalid Date for other
+formats, so use `parseISO()` or `parse()` with an explicit format instead.
+Component accessors (`getFullYear`, `getMonth`, …) invite 0-based-month and
+local/UTC mistakes, so date-fns's accessor functions are preferred.
+
+```ts
+// invalid
+const cutoff = new Date(input);
+const month = cutoff.getMonth();
+
+// valid
+import { parseISO, getMonth } from 'date-fns';
+const cutoff = parseISO(input);
+const month = getMonth(cutoff);
+```
+
+This rule is type-aware: only calls on receivers whose type resolves to
+`Date` — or a subclass of it — are reported, and string parsing is only
+flagged for string-like arguments, so other objects that happen to have a
+`getMonth` method are not flagged. Mutating `set*` methods remain
+`require-immutable-dates`' domain. Like `require-dispose`, it requires type
+information in your parser options (`projectService` / `project`).
+
 ## Building
 
 Run `nx build node-guardrails` to build the library.
