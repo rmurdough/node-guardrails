@@ -57,6 +57,28 @@ interface CountRawRow {
 const row = await qb.getRawOne<CountRawRow>();
 ```
 
+### no-unescaped-like-interpolation
+
+Interpolating an unescaped value into a quoted SQL `LIKE` / `ILIKE` literal
+is an injection vector. The rule tracks single-quote parity across the
+template's quasis and flags any interpolation inside a quoted literal that
+is not wrapped in an escape function named in the rule's `escapeFunctions`
+option. Prefer a bound parameter, as in the valid example below.
+
+```ts
+// invalid
+const q = `SELECT * FROM t WHERE name LIKE '%${search}%'`;
+
+// valid
+const q = `SELECT * FROM t WHERE name ILIKE :search`;
+```
+
+#### Options
+
+- `escapeFunctions` (`string[]`, default `[]`): names of functions whose call
+  result is safe to interpolate (e.g. a SQL LIKE-escaping helper). Nothing is
+  trusted by default.
+
 ## Building
 
 Run `nx build typeorm-guardrails` to build the library.
