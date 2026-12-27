@@ -161,6 +161,26 @@ flagged for string-like arguments, so other objects that happen to have a
 `require-immutable-dates`' domain. Like `require-dispose`, it requires type
 information in your parser options (`projectService` / `project`).
 
+### require-number-is-nan
+
+Require the non-coercing `Number.isNaN()` / `Number.isFinite()` checks
+instead of the global `isNaN()` / `isFinite()`, which coerce their argument —
+`isNaN('foo')` is `true` and `isNaN(null)` is `false` — while
+`Number.isNaN()` / `Number.isFinite()` accept numbers only. This rule is
+auto-fixable.
+
+```ts
+// invalid
+if (!isNaN(input)) {
+  run(input);
+}
+
+// valid
+if (!Number.isNaN(input)) {
+  run(input);
+}
+```
+
 ## Building
 
 Run `nx build node-guardrails` to build the library.
