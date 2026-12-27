@@ -126,6 +126,23 @@ only receives the native submit and reset events when its host is a `<form>`.
 </form>
 ```
 
+### no-bypass-security-trust
+
+`DomSanitizer.bypassSecurityTrust*()` disables Angular's built-in
+sanitization and is an XSS vector. Bind the plain value (e.g. to
+`[innerHTML]`) and let Angular sanitize it, restricting any bypass to
+reviewed, scoped exceptions.
+
+```ts
+// invalid
+this.sanitizer.bypassSecurityTrustHtml(body);
+```
+
+```ts
+// valid
+this.sanitizer.sanitize(SecurityContext.HTML, body);
+```
+
 ## Building
 
 Run `nx build angular-guardrails` to build the library.

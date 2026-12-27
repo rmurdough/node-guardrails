@@ -1,5 +1,6 @@
 export * from './lib/angular-guardrails.js';
 import { toEslintRules } from '@murdough-solutions/eslint-utils';
+import noBypassSecurityTrust from './rules/no-bypass-security-trust.js';
 import noNestedForm from './rules/no-nested-form.js';
 import noSubscribeInConstructorOrNgOnInit from './rules/no-subscribe-in-constructor-or-ng-on-init.js';
 import requireFormForFormGroup from './rules/require-form-for-form-group.js';
@@ -9,6 +10,7 @@ import requireFormForFormGroup from './rules/require-form-for-form-group.js';
 // moduleResolution mode.
 
 export const rules = toEslintRules({
+  'no-bypass-security-trust': noBypassSecurityTrust,
   'no-nested-form': noNestedForm,
   'no-subscribe-in-constructor-or-ng-on-init':
     noSubscribeInConstructorOrNgOnInit,
