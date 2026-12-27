@@ -20,6 +20,7 @@ export default [
       'angular-guardrails': { rules },
     },
     rules: {
+      'angular-guardrails/no-bypass-security-trust': 'error',
       'angular-guardrails/no-nested-form': 'error',
       'angular-guardrails/no-subscribe-in-constructor-or-ng-on-init': 'error',
       'angular-guardrails/require-form-for-form-group': 'error',
