@@ -180,11 +180,3 @@ if (!Number.isNaN(input)) {
   run(input);
 }
 ```
-
-## Building
-
-Run `nx build node-guardrails` to build the library.
-
-## Running unit tests
-
-Run `nx test node-guardrails` to execute the unit tests via [Vitest](https://vitest.dev/).
