@@ -69,8 +69,10 @@ const nextMonth = new Date(
 
 This rule is type-aware: only calls on receivers whose type resolves to
 `Date` — or a subclass of it — are reported, so other objects that happen to
-have a `setMonth` method are not flagged. Like `require-dispose`, it requires
-type information in your parser options (`projectService` / `project`).
+have a `setMonth` method are not flagged. If you also enable
+`prefer-date-fns`, use its date-fns accessor functions instead of the `get*`
+reads shown above. Like `require-dispose`, it requires type information in
+your parser options (`projectService` / `project`).
 
 ### require-primitive-string
 
