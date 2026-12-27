@@ -52,13 +52,18 @@ function isEscapeCall(
 
 /**
  * True when the template literal sits in a SQL parameter position of a
- * query-builder method call. Walks the parent chain upward: an
- * ObjectExpression ancestor means the template is a predicate value (bound —
- * safe stop); a matched call whose arrived-through argument is not a SQL
- * position is an escaped, validated, or bound slot (safe stop); a non-matched
- * call is crossed, so nested factory and Brackets forms are covered. The
- * `sql` tagged-template API is a TaggedTemplateExpression, never a call
- * argument, and is therefore never flagged.
+ * query-builder method call. Walks the parent chain upward, crossing
+ * non-call nodes (arrows, blocks, arrays, nested templates, parens, etc.)
+ * and non-matched method calls (MemberExpression callees whose Identifier
+ * property is not a known query-builder method), so factory-arrow and
+ * Brackets callbacks that contain nested query-builder calls are covered.
+ * The walk stops (safely unflagged) at: an ObjectExpression ancestor (the
+ * template is a predicate value — bound); a matched call whose
+ * arrived-through argument is not a SQL position (escaped, validated, or
+ * bound slot); a bare function call or computed member access with a
+ * non-Identifier property (not matched — see the package README
+ * limitations). The `sql` tagged-template API is a TaggedTemplateExpression,
+ * never a call argument, and is therefore never flagged.
  */
 function isInSqlCallPosition(node: TSESTree.TemplateLiteral): boolean {
   let child: TSESTree.Node = node;

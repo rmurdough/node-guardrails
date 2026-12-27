@@ -89,9 +89,13 @@ every expression automatically — is not a call argument and is never
 flagged.
 
 Limitations: SQL built in a variable and passed to a query-builder method
-later is not flagged at its definition site; computed member access
-(`qb["where"](...)`) is not matched; templates inside object-literal
-arguments are treated as bound predicate values.
+later is not flagged at its definition site; computed member access with a
+string-literal property (`qb["where"](...)`) is not matched, while the
+identifier form (`qb[where](...)`) is; templates returned directly from a
+bare function-call argument — e.g.,
+``qb.where(brackets(qb => `x = ${y}`))`` — are not matched, while
+callbacks containing query-builder method calls are; templates inside
+object-literal arguments are treated as bound predicate values.
 
 #### Options
 
