@@ -142,11 +142,3 @@ this.sanitizer.bypassSecurityTrustHtml(body);
 // valid
 this.sanitizer.sanitize(SecurityContext.HTML, body);
 ```
-
-## Building
-
-Run `nx build angular-guardrails` to build the library.
-
-## Running unit tests
-
-Run `nx test angular-guardrails` to execute the unit tests via [Vitest](https://vitest.dev/).
