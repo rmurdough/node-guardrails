@@ -67,6 +67,7 @@ disposal, immutable dates and primitive-first typing.
 | `require-primitive-boolean` | Bans the `Boolean` wrapper and the `Boolean` type — use explicit boolean checks and `boolean` instead.                                                                                                                                                     |
 | `prefer-date-fns`           | _Type-aware._ Bans `new Date(string)` / `Date.parse(string)` (non-ISO parsing is implementation-dependent) and direct Date component-accessor calls (`getFullYear`, `getMonth`, …) — use date-fns `parseISO` / `parse` and its accessor functions instead. |
 | `require-number-is-nan`     | Bans the coercing global `isNaN()` / `isFinite()` — they coerce their argument (`isNaN('foo')` is `true`, `isNaN(null)` is `false`); use `Number.isNaN()` / `Number.isFinite()`. Auto-fixable.                                                             |
+| `no-double-bang`            | Disallows the double-bang (`!!value`) operator for boolean coercion — write the explicit boolean check you mean (`value !== undefined`, `value.length > 0`, …) instead.                                                                                    |
 
 ### [`@murdough-solutions/angular-guardrails`](https://www.npmjs.com/package/@murdough-solutions/angular-guardrails)
 
@@ -85,11 +86,11 @@ lifecycle hygiene.
 TypeORM query-API rules that keep repository result handling explicit and
 typed.
 
-| Rule                              | What it checks                                                                                                                                                                      |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-find-by-index`                | Disallows indexing the result of `findBy()` (`[0]`, `.at(0)`, array destructuring) — use `findOneBy()` instead.                                                                     |
-| `require-typed-raw-result`        | Requires a type argument on `getRawOne()` / `getRawMany()` so raw query results stay typed.                                                                                         |
-| `no-unescaped-like-interpolation` | Disallows unescaped interpolation inside quoted SQL `LIKE` / `ILIKE` template literals — use bound parameters or an escaping function named in the rule's `escapeFunctions` option. |
+| Rule                       | What it checks                                                                                                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-find-by-index`         | Disallows indexing the result of `findBy()` (`[0]`, `.at(0)`, array destructuring) — use `findOneBy()` instead.                                                                                                                             |
+| `require-typed-raw-result` | Requires a type argument on `getRawOne()` / `getRawMany()` so raw query results stay typed.                                                                                                                                                 |
+| `no-interpolated-sql`      | Disallows unescaped string interpolation into SQL passed to TypeORM query-builder methods (`where`, `select`, join conditions, `returning`, …) — use bound parameters or an escaping function named in the rule's `escapeFunctions` option. |
 
 ### [`@murdough-solutions/nestjs-guardrails`](https://www.npmjs.com/package/@murdough-solutions/nestjs-guardrails)
 
