@@ -6,6 +6,7 @@ import requirePrimitiveNumber from './rules/require-primitive-number.js';
 import requirePrimitiveBoolean from './rules/require-primitive-boolean.js';
 import preferDateFns from './rules/prefer-date-fns.js';
 import requireNumberIsNaN from './rules/require-number-is-nan.js';
+import noDoubleBang from './rules/no-double-bang.js';
 import { toEslintRules } from '@murdough-solutions/eslint-utils';
 
 // Option types are local, non-exported interfaces in each rule file;
@@ -20,4 +21,5 @@ export const rules = toEslintRules({
   'require-primitive-boolean': requirePrimitiveBoolean,
   'prefer-date-fns': preferDateFns,
   'require-number-is-nan': requireNumberIsNaN,
+  'no-double-bang': noDoubleBang,
 });

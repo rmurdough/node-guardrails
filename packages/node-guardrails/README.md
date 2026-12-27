@@ -182,3 +182,26 @@ if (!Number.isNaN(input)) {
   run(input);
 }
 ```
+
+### no-double-bang
+
+Disallow the double-bang (`!!value`) operator for boolean coercion. The
+double-bang hides which check is actually being made — write the explicit
+boolean comparison you mean (`value !== undefined`, `value.length > 0`, …)
+instead. This rule is not auto-fixable: the right explicit check depends on
+the value's type and intent. It is purely syntactic — no type information is
+required.
+
+```ts
+// invalid
+const enabled = !!value;
+if (!!value) {
+  run();
+}
+
+// valid
+const enabled = value !== undefined;
+if (value !== undefined) {
+  run();
+}
+```
