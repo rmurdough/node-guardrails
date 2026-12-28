@@ -75,7 +75,7 @@ const q = qb.where(`name = ${name}`);
 // valid
 const q = qb.where('name = :name', { name });
 const q = qb.where(`name LIKE '%${escapeSqlLikeLiteral(search)}%'`);
-const q = qb.where(`LIMIT ${MAX_PAGE_SIZE}`); // with allowedConstants: ['MAX_PAGE_SIZE']
+const q = qb.where(`${UserColumns.email} = :email`, { email }); // with allowedConstants: ['email']
 ```
 
 The rule matches on the query-builder method name and the argument position
@@ -111,12 +111,12 @@ access like `${CONSTANTS["MAX"]}` is not matched.
   not matched. Nothing is trusted by default. This package exports
   [`escapeSqlLikeLiteral`](#escapesqllikeiteral) — see [Utils](#utils).
 - `allowedConstants` (`string[]`, default `[]`): names of interpolated
-  constants considered safe (e.g. a fixed limit or sort direction held in
-  a module constant, or an entity column constant like `TableName`).
-  Matched as a bare identifier (`${MAX_PAGE_SIZE}`) or a dot-accessed
-  property name (`${Entity.TableName}`); computed access like
-  `${CONSTANTS["MAX"]}` is not matched. Matching is by name only — the
-  rule does not verify what an identifier or receiver refers to.
+  constants considered safe (e.g. a sort direction held in a module
+  constant, or an entity column constant like `TableName`). Matched as
+  a bare identifier (`${MAX_PAGE_SIZE}`) or a dot-accessed property name
+  (`${Entity.TableName}`); computed access like `${CONSTANTS["MAX"]}` is
+  not matched. Matching is by name only — the rule does not verify what
+  an identifier or receiver refers to.
 
 ## Utils
 
