@@ -36,65 +36,95 @@ ruleTester.run('no-interpolated-sql', rule, {
       code: "qb.where(`name LIKE '%${escapeSqlLikeLiteral(s)}%'`)",
       options: [{ escapeFunctions: ['escapeSqlLikeLiteral'] }],
     },
+    // The allowedConstants option trusts named interpolated constants.
+    {
+      code: 'qb.where(`LIMIT ${MAX_PAGE_SIZE}`)',
+      options: [{ allowedConstants: ['MAX_PAGE_SIZE'] }],
+    },
+    // Each trust list covers its own expressions: an escape call trusted
+    // by escapeFunctions and a constant trusted by allowedConstants in the
+    // same template.
+    {
+      code: 'qb.where(`x = ${escapeSqlLikeLiteral(s)} AND y = ${MAX}`)',
+      options: [
+        {
+          escapeFunctions: ['escapeSqlLikeLiteral'],
+          allowedConstants: ['MAX'],
+        },
+      ],
+    },
   ],
   invalid: [
     {
       // The generalization: any interpolation into a condition, quoted or not.
       code: "qb.where(`name = '${name}'`)",
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
     },
     {
       code: 'qb.where(`name = ${name}`)',
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
     },
     {
       code: "qb.andWhere(`name LIKE '%${search}%'`)",
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
     },
     {
       code: 'qb.select(`COUNT(${fn})`)',
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
     },
     {
       // Join ON conditions are at position 2.
       code: 'qb.leftJoin(User, `u`, `u.id = ${x}`)',
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
     },
     {
       code: 'qb.orderBy(`name ${dir}`)',
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
     },
     {
       // returning()'s string form is raw SQL.
       code: 'qb.returning(`id, ${col}`)',
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
     },
     {
       // Factory forms return raw SQL strings.
       code: 'qb.where((sub) => `name = ${x}`)',
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
     },
     {
-      // One report per unescaped interpolation.
+      // One report per flagged interpolation.
       code: 'qb.select(`${a}, ${b}`)',
-      errors: [{ messageId: 'unescaped' }, { messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }, { messageId: 'interpolation' }],
     },
     {
       // Nested templates report per template: the inner template node (as the
-      // outer's unescaped expression) and its own interpolation — 2 errors.
+      // outer's flagged expression) and its own interpolation — 2 errors.
       code: 'qb.where(`outer ${`inner ${x}`}`)',
-      errors: [{ messageId: 'unescaped' }, { messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }, { messageId: 'interpolation' }],
     },
     {
       // Non-matched method calls are crossed: the template still sits in a
       // SQL position of the outer where() call.
       code: 'qb.where(other.fn(`x = ${y}`))',
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
     },
     {
       // A spread argument at the SQL position is flagged via its element.
       code: 'qb.where(...[`a ${x}`])',
-      errors: [{ messageId: 'unescaped' }],
+      errors: [{ messageId: 'interpolation' }],
+    },
+    {
+      // A constant name not listed is still flagged.
+      code: 'qb.where(`LIMIT ${MAX_PAGE_SIZE}`)',
+      options: [{ allowedConstants: ['OTHER'] }],
+      errors: [{ messageId: 'interpolation' }],
+    },
+    {
+      // Boundary: only bare identifiers match — a member expression is
+      // flagged even when its property name is listed.
+      code: 'qb.where(`LIMIT ${CONSTANTS.MAX}`)',
+      options: [{ allowedConstants: ['MAX'] }],
+      errors: [{ messageId: 'interpolation' }],
     },
   ],
 });

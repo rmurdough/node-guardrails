@@ -60,12 +60,12 @@ const row = await qb.getRawOne<CountRawRow>();
 
 ### no-interpolated-sql
 
-Disallows unescaped string interpolation into SQL passed to TypeORM
-query-builder methods. The query builder passes those strings through
-verbatim — interpolating a value directly into a condition, selection,
-ordering, join condition, or `RETURNING` list is an injection vector. Use
-a bound parameter, or wrap the value in an escaping function named in the
-rule's `escapeFunctions` option.
+Disallows string interpolation in TypeORM queries. The query builder
+passes SQL strings through verbatim — interpolating a value directly into
+a condition, selection, ordering, join condition, or `RETURNING` list is
+an injection vector. Use a bound parameter, or wrap the value in an
+escaping function named in the rule's `escapeFunctions` option, or
+interpolate a constant named in the rule's `allowedConstants` option.
 
 ```ts
 // invalid
@@ -75,6 +75,7 @@ const q = qb.where(`name = ${name}`);
 // valid
 const q = qb.where('name = :name', { name });
 const q = qb.where(`name LIKE '%${escapeSqlLikeLiteral(search)}%'`);
+const q = qb.where(`LIMIT ${MAX_PAGE_SIZE}`); // with allowedConstants: ['MAX_PAGE_SIZE']
 ```
 
 The rule matches on the query-builder method name and the argument position
@@ -95,7 +96,9 @@ identifier form (`qb[where](...)`) is; templates returned directly from a
 bare function-call argument — e.g.,
 ``qb.where(brackets(qb => `x = ${y}`))`` — are not matched, while
 callbacks containing query-builder method calls are; templates inside
-object-literal arguments are treated as bound predicate values.
+object-literal arguments are treated as bound predicate values; trusted
+constants and escape functions match bare identifiers only — member forms
+like `${CONSTANTS.MAX}` are not matched.
 
 #### Options
 
@@ -105,6 +108,11 @@ object-literal arguments are treated as bound predicate values.
   `escapeSqlLikeLiteral(s)`); member-form helpers like `lib.escape(s)` are
   not matched. Nothing is trusted by default. This package exports
   [`escapeSqlLikeLiteral`](#escapesqllikeiteral) — see [Utils](#utils).
+- `allowedConstants` (`string[]`, default `[]`): names of interpolated
+  constants considered safe (e.g. a fixed limit or sort direction held in
+  a module constant). Only bare identifiers are matched (the interpolation
+  written as `${MAX_PAGE_SIZE}`); member forms like `${CONSTANTS.MAX}` are
+  not matched.
 
 ## Utils
 
