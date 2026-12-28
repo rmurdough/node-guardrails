@@ -2,6 +2,8 @@ import { AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../utils/create-rule.js';
 
+type MessageId = 'unescaped';
+
 interface RuleOptions {
   escapeFunctions?: string[];
 }
@@ -21,7 +23,7 @@ const defaultEscapeFunctions: string[] = [];
  */
 const sqlMethodPositions: Record<
   string,
-  { positions: number[]; arraySafe?: boolean }
+  { positions: number[]; arraySafe?: boolean } | undefined
 > = {
   where: { positions: [0] },
   andWhere: { positions: [0] },
@@ -53,7 +55,7 @@ function isEscapeCall(
 /**
  * True when the template literal sits in a SQL parameter position of a
  * query-builder method call. Walks the parent chain upward, crossing
- * non-call nodes (arrows, blocks, arrays, nested templates, parens, etc.)
+ * non-call nodes (arrows, blocks, arrays, nested templates, etc.)
  * and non-matched method calls (MemberExpression callees whose Identifier
  * property is not a known query-builder method), so factory-arrow and
  * Brackets callbacks that contain nested query-builder calls are covered.
@@ -105,7 +107,7 @@ function isInSqlCallPosition(node: TSESTree.TemplateLiteral): boolean {
   return false;
 }
 
-export default createRule<[RuleOptions], 'unescaped'>({
+export default createRule<[RuleOptions], MessageId>({
   name: 'no-interpolated-sql',
   meta: {
     type: 'problem',

@@ -100,8 +100,10 @@ object-literal arguments are treated as bound predicate values.
 #### Options
 
 - `escapeFunctions` (`string[]`, default `[]`): names of functions whose call
-  result is safe to interpolate (e.g. a SQL LIKE-escaping helper). Nothing is
-  trusted by default. This package exports
+  result is safe to interpolate (e.g. a SQL LIKE-escaping helper). Only bare
+  function calls are matched (the callee written as a plain identifier, e.g.
+  `escapeSqlLikeLiteral(s)`); member-form helpers like `lib.escape(s)` are
+  not matched. Nothing is trusted by default. This package exports
   [`escapeSqlLikeLiteral`](#escapesqllikeiteral) — see [Utils](#utils).
 
 ## Utils
