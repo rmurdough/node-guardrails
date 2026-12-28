@@ -22,6 +22,12 @@ ruleTester.run('no-interpolated-sql', rule, {
     'repo.sql`SELECT * FROM t WHERE id = ${id}`',
     // returning()'s array form is metadata-resolved and escaped.
     'qb.returning([`pre${x}`])',
+    // A bare function-call argument stops the walk — the template is not
+    // matched even though brackets() wraps a query-builder context (the
+    // common Brackets idiom with nested query-builder calls IS covered).
+    'qb.where(brackets(`x = ${y}`))',
+    // A spread argument carrying no template literal reports nothing.
+    'qb.where(...args)',
     // String-level SQL outside a query-builder call is out of scope — the
     // rule flags interpolation where it is passed to a SQL position.
     "const q = `SELECT * FROM t WHERE name LIKE '%${search}%'`",
@@ -72,6 +78,23 @@ ruleTester.run('no-interpolated-sql', rule, {
       // One report per unescaped interpolation.
       code: 'qb.select(`${a}, ${b}`)',
       errors: [{ messageId: 'unescaped' }, { messageId: 'unescaped' }],
+    },
+    {
+      // Nested templates report per template: the inner template node (as the
+      // outer's unescaped expression) and its own interpolation — 2 errors.
+      code: 'qb.where(`outer ${`inner ${x}`}`)',
+      errors: [{ messageId: 'unescaped' }, { messageId: 'unescaped' }],
+    },
+    {
+      // Non-matched method calls are crossed: the template still sits in a
+      // SQL position of the outer where() call.
+      code: 'qb.where(other.fn(`x = ${y}`))',
+      errors: [{ messageId: 'unescaped' }],
+    },
+    {
+      // A spread argument at the SQL position is flagged via its element.
+      code: 'qb.where(...[`a ${x}`])',
+      errors: [{ messageId: 'unescaped' }],
     },
   ],
 });
