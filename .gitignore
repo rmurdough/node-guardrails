@@ -61,3 +61,6 @@ vitest.config.*.timestamp*
 .nx/self-healing
 .nx/migrate-runs
 .vitest
+
+docs/plans
+docs/specs
