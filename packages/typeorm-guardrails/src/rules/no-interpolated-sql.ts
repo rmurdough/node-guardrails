@@ -5,11 +5,11 @@ import { createRule } from '../utils/create-rule.js';
 type MessageId = 'interpolation';
 
 interface RuleOptions {
-  escapeFunctions?: string[];
+  allowedFunctions?: string[];
   allowedConstants?: string[];
 }
 
-const defaultEscapeFunctions: string[] = [];
+const defaultAllowedFunctions: string[] = [];
 const defaultAllowedConstants: string[] = [];
 
 /**
@@ -43,14 +43,14 @@ const sqlMethodPositions: Record<
   returning: { positions: [0], arraySafe: true },
 };
 
-function isEscapeCall(
+function isAllowedFunctionCall(
   expression: TSESTree.Expression,
-  escapeFunctions: readonly string[],
+  allowedFunctions: readonly string[],
 ): boolean {
   return (
     expression.type === AST_NODE_TYPES.CallExpression &&
     expression.callee.type === AST_NODE_TYPES.Identifier &&
-    escapeFunctions.includes(expression.callee.name)
+    allowedFunctions.includes(expression.callee.name)
   );
 }
 
@@ -125,17 +125,17 @@ export default createRule<[RuleOptions], MessageId>({
     type: 'problem',
     docs: {
       description:
-        'Disallow string interpolation in TypeORM queries — use bound parameters, an allow-listed escaping function, or an allow-listed constant.',
+        'Disallow string interpolation in TypeORM queries — use bound parameters, an allow-listed function, or an allow-listed constant.',
     },
     messages: {
       interpolation:
-        "String interpolation into a TypeORM query. Use a bound parameter (e.g. qb.where('name = :name', { name })), or wrap the value in an escaping function listed in the rule's escapeFunctions option, or interpolate a constant listed in the rule's allowedConstants option.",
+        "String interpolation into a TypeORM query. Use a bound parameter (e.g. qb.where('name = :name', { name })), or wrap the value in a function listed in the rule's allowedFunctions option, or interpolate a constant listed in the rule's allowedConstants option.",
     },
     schema: [
       {
         type: 'object',
         properties: {
-          escapeFunctions: {
+          allowedFunctions: {
             type: 'array',
             items: { type: 'string' },
             description:
@@ -152,9 +152,10 @@ export default createRule<[RuleOptions], MessageId>({
       },
     ],
   },
-  defaultOptions: [{ escapeFunctions: [], allowedConstants: [] }],
+  defaultOptions: [{ allowedFunctions: [], allowedConstants: [] }],
   create(context, [options]) {
-    const escapeFunctions = options.escapeFunctions ?? defaultEscapeFunctions;
+    const allowedFunctions =
+      options.allowedFunctions ?? defaultAllowedFunctions;
     const allowedConstants =
       options.allowedConstants ?? defaultAllowedConstants;
     return {
@@ -164,7 +165,7 @@ export default createRule<[RuleOptions], MessageId>({
         }
         node.expressions.forEach((expression) => {
           if (
-            !isEscapeCall(expression, escapeFunctions) &&
+            !isAllowedFunctionCall(expression, allowedFunctions) &&
             !isAllowedConstant(expression, allowedConstants)
           ) {
             context.report({ node: expression, messageId: 'interpolation' });

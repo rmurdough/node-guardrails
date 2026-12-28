@@ -31,24 +31,24 @@ ruleTester.run('no-interpolated-sql', rule, {
     // String-level SQL outside a query-builder call is out of scope — the
     // rule flags interpolation where it is passed to a SQL position.
     "const q = `SELECT * FROM t WHERE name LIKE '%${search}%'`",
-    // The escapeFunctions option trusts named escape calls.
+    // The allowedFunctions option trusts named function calls.
     {
       code: "qb.where(`name LIKE '%${escapeSqlLikeLiteral(s)}%'`)",
-      options: [{ escapeFunctions: ['escapeSqlLikeLiteral'] }],
+      options: [{ allowedFunctions: ['escapeSqlLikeLiteral'] }],
     },
     // The allowedConstants option trusts named interpolated constants.
     {
       code: 'qb.where(`LIMIT ${MAX_PAGE_SIZE}`)',
       options: [{ allowedConstants: ['MAX_PAGE_SIZE'] }],
     },
-    // Each trust list covers its own expressions: an escape call trusted
-    // by escapeFunctions and a constant trusted by allowedConstants in the
+    // Each trust list covers its own expressions: a function call trusted
+    // by allowedFunctions and a constant trusted by allowedConstants in the
     // same template.
     {
       code: 'qb.where(`x = ${escapeSqlLikeLiteral(s)} AND y = ${MAX}`)',
       options: [
         {
-          escapeFunctions: ['escapeSqlLikeLiteral'],
+          allowedFunctions: ['escapeSqlLikeLiteral'],
           allowedConstants: ['MAX'],
         },
       ],
