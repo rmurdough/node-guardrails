@@ -42,11 +42,3 @@ export class Service {
   constructor(@Inject(Repository) private readonly repo: Repository) {}
 }
 ```
-
-## Building
-
-Run `nx build nestjs-guardrails` to build the library.
-
-## Running unit tests
-
-Run `nx test nestjs-guardrails` to execute the unit tests via [Vitest](https://vitest.dev/).

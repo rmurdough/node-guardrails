@@ -20,6 +20,7 @@ export default [
       'angular-guardrails': { rules },
     },
     rules: {
+      'angular-guardrails/no-bypass-security-trust': 'error',
       'angular-guardrails/no-nested-form': 'error',
       'angular-guardrails/no-subscribe-in-constructor-or-ng-on-init': 'error',
       'angular-guardrails/require-form-for-form-group': 'error',
@@ -126,10 +127,19 @@ only receives the native submit and reset events when its host is a `<form>`.
 </form>
 ```
 
-## Building
+### no-bypass-security-trust
 
-Run `nx build angular-guardrails` to build the library.
+`DomSanitizer.bypassSecurityTrust*()` disables Angular's built-in
+sanitization and is an XSS vector. Bind the plain value (e.g. to
+`[innerHTML]`) and let Angular sanitize it, restricting any bypass to
+reviewed, scoped exceptions.
 
-## Running unit tests
+```ts
+// invalid
+this.sanitizer.bypassSecurityTrustHtml(body);
+```
 
-Run `nx test angular-guardrails` to execute the unit tests via [Vitest](https://vitest.dev/).
+```ts
+// valid
+this.sanitizer.sanitize(SecurityContext.HTML, body);
+```

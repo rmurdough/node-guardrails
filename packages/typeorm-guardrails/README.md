@@ -15,6 +15,7 @@ export default [
     },
     rules: {
       'typeorm-guardrails/no-find-by-index': 'error',
+      'typeorm-guardrails/no-interpolated-sql': 'error',
       'typeorm-guardrails/require-typed-raw-result': 'error',
     },
   },
@@ -57,10 +58,98 @@ interface CountRawRow {
 const row = await qb.getRawOne<CountRawRow>();
 ```
 
-## Building
+### no-interpolated-sql
 
-Run `nx build typeorm-guardrails` to build the library.
+Disallows unescaped string interpolation into SQL passed to TypeORM
+query-builder methods. The query builder passes those strings through
+verbatim — interpolating a value directly into a condition, selection,
+ordering, join condition, or `RETURNING` list is an injection vector. Use
+a bound parameter, or wrap the value in an escaping function named in the
+rule's `escapeFunctions` option.
 
-## Running unit tests
+```ts
+// invalid
+const q = qb.where(`name LIKE '%${search}%'`);
+const q = qb.where(`name = ${name}`);
 
-Run `nx test typeorm-guardrails` to execute the unit tests via [Vitest](https://vitest.dev/).
+// valid
+const q = qb.where('name = :name', { name });
+const q = qb.where(`name LIKE '%${escapeSqlLikeLiteral(search)}%'`);
+```
+
+The rule matches on the query-builder method name and the argument position
+that carries SQL: `where` / `andWhere` / `orWhere` / `having` / `andHaving` /
+`orHaving`, `select` / `addSelect`, `groupBy`, `orderBy` / `addOrderBy` and
+`returning` take SQL at argument 0; `innerJoin` / `leftJoin` take the ON
+condition at argument 2. Positions TypeORM binds (`:params`, object-literal
+predicates, `setParameter`), validates (order directions), or escapes (join
+and select aliases, `returning` column arrays) are never flagged, and the
+`sql` tagged-template API (recent TypeORM versions) — which parameterizes
+every expression automatically — is not a call argument and is never
+flagged.
+
+Limitations: SQL built in a variable and passed to a query-builder method
+later is not flagged at its definition site; computed member access with a
+string-literal property (`qb["where"](...)`) is not matched, while the
+identifier form (`qb[where](...)`) is; templates returned directly from a
+bare function-call argument — e.g.,
+``qb.where(brackets(qb => `x = ${y}`))`` — are not matched, while
+callbacks containing query-builder method calls are; templates inside
+object-literal arguments are treated as bound predicate values.
+
+#### Options
+
+- `escapeFunctions` (`string[]`, default `[]`): names of functions whose call
+  result is safe to interpolate (e.g. a SQL LIKE-escaping helper). Only bare
+  function calls are matched (the callee written as a plain identifier, e.g.
+  `escapeSqlLikeLiteral(s)`); member-form helpers like `lib.escape(s)` are
+  not matched. Nothing is trusted by default. This package exports
+  [`escapeSqlLikeLiteral`](#escapesqllikeiteral) — see [Utils](#utils).
+
+## Utils
+
+Runtime helpers published alongside the rules — import them from
+`@murdough-solutions/typeorm-guardrails/utils`.
+
+### escapeSqlLikeLiteral
+
+Doubles the single quotes in a value so it can be interpolated safely into
+a raw SQL `LIKE` / `ILIKE` literal — the escape function
+`no-interpolated-sql` trusts when it is listed in the rule's
+`escapeFunctions` option.
+
+```ts
+import { escapeSqlLikeLiteral } from '@murdough-solutions/typeorm-guardrails/utils';
+
+// valid — escaped interpolation, with the rule configured to trust it
+const q = `SELECT * FROM t WHERE name LIKE '%${escapeSqlLikeLiteral(search)}%'`;
+
+// valid — bound parameters need no escaping
+const q = `SELECT * FROM t WHERE name ILIKE :search`;
+```
+
+Only use it for values interpolated directly into raw SQL text. Values bound
+as TypeORM named parameters are handled by the driver and must not be
+escaped — doubling their quotes would corrupt the match, because a bound
+value is never parsed as SQL. Note that only single quotes are escaped: LIKE
+wildcards (`%`, `_`) are not, since escaping them requires an `ESCAPE` clause
+and changes match semantics.
+
+```js
+// eslint.config.mjs — trust the exported helper by name
+import { rules } from '@murdough-solutions/typeorm-guardrails';
+
+export default [
+  {
+    plugins: {
+      'typeorm-guardrails': { rules },
+    },
+    rules: {
+      'typeorm-guardrails/no-interpolated-sql': [
+        'error',
+        { escapeFunctions: ['escapeSqlLikeLiteral'] },
+      ],
+    },
+  },
+];
+```

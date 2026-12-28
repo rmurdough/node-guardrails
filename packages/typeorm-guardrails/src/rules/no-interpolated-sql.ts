@@ -1,0 +1,153 @@
+import { AST_NODE_TYPES } from '@typescript-eslint/utils';
+import type { TSESTree } from '@typescript-eslint/utils';
+import { createRule } from '../utils/create-rule.js';
+
+type MessageId = 'unescaped';
+
+interface RuleOptions {
+  escapeFunctions?: string[];
+}
+
+const defaultEscapeFunctions: string[] = [];
+
+/**
+ * Query-builder methods whose string arguments become raw SQL, mapped to the
+ * argument positions that carry it (verified against TypeORM source):
+ * condition and expression methods take the SQL string at position 0; join
+ * methods take the ON condition at position 2 (the entity/property at 0 is
+ * metadata-resolved and the alias at 1 is escaped); `returning` takes raw SQL
+ * only as a string at position 0 — its array form is metadata-resolved and
+ * escaped, so templates inside it are safe. Positions not listed here (params
+ * objects, object-literal predicates, order directions, escaped aliases) are
+ * bound, validated, or escaped by TypeORM and are never flagged.
+ */
+const sqlMethodPositions: Record<
+  string,
+  { positions: number[]; arraySafe?: boolean } | undefined
+> = {
+  where: { positions: [0] },
+  andWhere: { positions: [0] },
+  orWhere: { positions: [0] },
+  having: { positions: [0] },
+  andHaving: { positions: [0] },
+  orHaving: { positions: [0] },
+  select: { positions: [0] },
+  addSelect: { positions: [0] },
+  groupBy: { positions: [0] },
+  orderBy: { positions: [0] },
+  addOrderBy: { positions: [0] },
+  innerJoin: { positions: [2] },
+  leftJoin: { positions: [2] },
+  returning: { positions: [0], arraySafe: true },
+};
+
+function isEscapeCall(
+  expression: TSESTree.Expression,
+  escapeFunctions: readonly string[],
+): boolean {
+  return (
+    expression.type === AST_NODE_TYPES.CallExpression &&
+    expression.callee.type === AST_NODE_TYPES.Identifier &&
+    escapeFunctions.includes(expression.callee.name)
+  );
+}
+
+/**
+ * True when the template literal sits in a SQL parameter position of a
+ * query-builder method call. Walks the parent chain upward, crossing
+ * non-call nodes (arrows, blocks, arrays, nested templates, etc.)
+ * and non-matched method calls (MemberExpression callees whose Identifier
+ * property is not a known query-builder method), so factory-arrow and
+ * Brackets callbacks that contain nested query-builder calls are covered.
+ * The walk stops (safely unflagged) at: an ObjectExpression ancestor (the
+ * template is a predicate value — bound); a matched call whose
+ * arrived-through argument is not a SQL position (escaped, validated, or
+ * bound slot); a bare function call or computed member access with a
+ * non-Identifier property (not matched — see the package README
+ * limitations). The `sql` tagged-template API is a TaggedTemplateExpression,
+ * never a call argument, and is therefore never flagged.
+ */
+function isInSqlCallPosition(node: TSESTree.TemplateLiteral): boolean {
+  let child: TSESTree.Node = node;
+  // The root Program node's `parent` is null at runtime (typed as Node, so
+  // TypeScript does not catch it) — the walk must stop on null too.
+  let current: TSESTree.Node | null | undefined = node.parent;
+  while (current !== null && current !== undefined) {
+    if (current.type === AST_NODE_TYPES.ObjectExpression) {
+      return false;
+    }
+    if (current.type === AST_NODE_TYPES.CallExpression) {
+      const callee = current.callee;
+      if (
+        callee.type !== AST_NODE_TYPES.MemberExpression ||
+        callee.property.type !== AST_NODE_TYPES.Identifier
+      ) {
+        return false;
+      }
+      const config = sqlMethodPositions[callee.property.name];
+      if (config === undefined) {
+        child = current;
+        current = current.parent;
+        continue;
+      }
+      const index = current.arguments.findIndex(
+        (argument) => argument === child,
+      );
+      if (index === -1 || !config.positions.includes(index)) {
+        return false;
+      }
+      if (config.arraySafe && child.type === AST_NODE_TYPES.ArrayExpression) {
+        return false;
+      }
+      return true;
+    }
+    child = current;
+    current = current.parent;
+  }
+  return false;
+}
+
+export default createRule<[RuleOptions], MessageId>({
+  name: 'no-interpolated-sql',
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow unescaped string interpolation into SQL passed to TypeORM query-builder methods — use bound parameters or an allow-listed escaping function.',
+    },
+    messages: {
+      unescaped:
+        "Unescaped value interpolated into a SQL query. Use a bound parameter (e.g. qb.where('name = :name', { name })), or wrap the value in an escaping function listed in the rule's escapeFunctions option.",
+    },
+    schema: [
+      {
+        type: 'object',
+        properties: {
+          escapeFunctions: {
+            type: 'array',
+            items: { type: 'string' },
+            description:
+              'Names of functions whose call result is safe to interpolate. Defaults to [].',
+          },
+        },
+        additionalProperties: false,
+      },
+    ],
+  },
+  defaultOptions: [{ escapeFunctions: [] }],
+  create(context, [options]) {
+    const escapeFunctions = options.escapeFunctions ?? defaultEscapeFunctions;
+    return {
+      TemplateLiteral(node): void {
+        if (!isInSqlCallPosition(node)) {
+          return;
+        }
+        node.expressions.forEach((expression) => {
+          if (!isEscapeCall(expression, escapeFunctions)) {
+            context.report({ node: expression, messageId: 'unescaped' });
+          }
+        });
+      },
+    };
+  },
+});

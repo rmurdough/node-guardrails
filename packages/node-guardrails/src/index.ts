@@ -4,11 +4,14 @@ import requireImmutableDates from './rules/require-immutable-dates.js';
 import requirePrimitiveString from './rules/require-primitive-string.js';
 import requirePrimitiveNumber from './rules/require-primitive-number.js';
 import requirePrimitiveBoolean from './rules/require-primitive-boolean.js';
+import preferDateFns from './rules/prefer-date-fns.js';
+import requireNumberIsNaN from './rules/require-number-is-nan.js';
+import noDoubleBang from './rules/no-double-bang.js';
 import { toEslintRules } from '@murdough-solutions/eslint-utils';
 
-// Option types are declared here (not re-exported from the rules) so the
-// emitted index.d.ts has no relative imports and resolves under every
-// moduleResolution mode.
+// Option types are local, non-exported interfaces in each rule file;
+// toEslintRules re-types rules as RuleModule<string, unknown[]>, so they
+// never appear in the emitted index.d.ts.
 
 export const rules = toEslintRules({
   'require-dispose': requireDispose,
@@ -16,4 +19,7 @@ export const rules = toEslintRules({
   'require-primitive-string': requirePrimitiveString,
   'require-primitive-number': requirePrimitiveNumber,
   'require-primitive-boolean': requirePrimitiveBoolean,
+  'prefer-date-fns': preferDateFns,
+  'require-number-is-nan': requireNumberIsNaN,
+  'no-double-bang': noDoubleBang,
 });

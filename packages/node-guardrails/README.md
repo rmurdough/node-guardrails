@@ -69,8 +69,10 @@ const nextMonth = new Date(
 
 This rule is type-aware: only calls on receivers whose type resolves to
 `Date` — or a subclass of it — are reported, so other objects that happen to
-have a `setMonth` method are not flagged. Like `require-dispose`, it requires
-type information in your parser options (`projectService` / `project`).
+have a `setMonth` method are not flagged. If you also enable
+`prefer-date-fns`, use its date-fns accessor functions instead of the `get*`
+reads shown above. Like `require-dispose`, it requires type information in
+your parser options (`projectService` / `project`).
 
 ### require-primitive-string
 
@@ -133,10 +135,73 @@ let enabled: boolean;
 
 These three rules are purely syntactic — no type information is required.
 
-## Building
+### prefer-date-fns
 
-Run `nx build node-guardrails` to build the library.
+Prefer date-fns functions over parsing date strings with
+`new Date(string)` / `Date.parse(string)` and over calling Date component
+accessors directly. Parsing non-ISO date strings is implementation-dependent —
+only ISO 8601 is guaranteed — and silently yields Invalid Date for other
+formats, so use `parseISO()` or `parse()` with an explicit format instead.
+Component accessors (`getFullYear`, `getMonth`, …) invite 0-based-month and
+local/UTC mistakes, so date-fns's accessor functions are preferred.
 
-## Running unit tests
+```ts
+// invalid
+const cutoff = new Date(input);
+const month = cutoff.getMonth();
 
-Run `nx test node-guardrails` to execute the unit tests via [Vitest](https://vitest.dev/).
+// valid
+import { parseISO, getMonth } from 'date-fns';
+const cutoff = parseISO(input);
+const month = getMonth(cutoff);
+```
+
+This rule is type-aware: only calls on receivers whose type resolves to
+`Date` — or a subclass of it — are reported, and string parsing is only
+flagged for string-like arguments, so other objects that happen to have a
+`getMonth` method are not flagged. Mutating `set*` methods remain
+`require-immutable-dates`' domain. Like `require-dispose`, it requires type
+information in your parser options (`projectService` / `project`).
+
+### require-number-is-nan
+
+Require the non-coercing `Number.isNaN()` / `Number.isFinite()` checks
+instead of the global `isNaN()` / `isFinite()`, which coerce their argument —
+`isNaN('foo')` is `true` and `isNaN(null)` is `false` — while
+`Number.isNaN()` / `Number.isFinite()` accept numbers only. This rule is
+auto-fixable.
+
+```ts
+// invalid
+if (!isNaN(input)) {
+  run(input);
+}
+
+// valid
+if (!Number.isNaN(input)) {
+  run(input);
+}
+```
+
+### no-double-bang
+
+Disallow the double-bang (`!!value`) operator for boolean coercion. The
+double-bang hides which check is actually being made — write the explicit
+boolean comparison you mean (`value !== undefined`, `value.length > 0`, …)
+instead. This rule is not auto-fixable: the right explicit check depends on
+the value's type and intent. It is purely syntactic — no type information is
+required.
+
+```ts
+// invalid
+const enabled = !!value;
+if (!!value) {
+  run();
+}
+
+// valid
+const enabled = value !== undefined;
+if (value !== undefined) {
+  run();
+}
+```

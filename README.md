@@ -58,13 +58,16 @@ additionally require TypeScript type information in your parser options
 ESLint rules for Node.js and TypeScript codebases: explicit resource
 disposal, immutable dates and primitive-first typing.
 
-| Rule                        | What it checks                                                                                                                                                                                                                                            |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `require-dispose`           | _Type-aware._ Objects implementing `Symbol.dispose` / `Symbol.asyncDispose` must be disposed — declared with `using` / `await using`, or via an explicit `[Symbol.dispose]()` / `[Symbol.asyncDispose]()` call (e.g. in an `afterAll` hook or `finally`). |
-| `require-immutable-dates`   | _Type-aware._ Bans every mutating `Date` method (`setMonth`, `setFullYear`, `setTime`, `setUTC*`, …) on `Date`-typed receivers — create a new `Date` instead of mutating an existing one. Non-`Date` objects with the same method names are not flagged.  |
-| `require-primitive-string`  | Bans the `String` wrapper (`String(...)`, `new String(...)`) and the `String` type in type positions — use template literals and `string` instead (`String.raw` stays allowed).                                                                           |
-| `require-primitive-number`  | Bans the `Number` wrapper and the `Number` type — use `parseFloat` / `parseInt(str, 10)` and `number` instead (`Number.MAX_SAFE_INTEGER` stays allowed).                                                                                                  |
-| `require-primitive-boolean` | Bans the `Boolean` wrapper and the `Boolean` type — use explicit boolean checks and `boolean` instead.                                                                                                                                                    |
+| Rule                        | What it checks                                                                                                                                                                                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `require-dispose`           | _Type-aware._ Objects implementing `Symbol.dispose` / `Symbol.asyncDispose` must be disposed — declared with `using` / `await using`, or via an explicit `[Symbol.dispose]()` / `[Symbol.asyncDispose]()` call (e.g. in an `afterAll` hook or `finally`).  |
+| `require-immutable-dates`   | _Type-aware._ Bans every mutating `Date` method (`setMonth`, `setFullYear`, `setTime`, `setUTC*`, …) on `Date`-typed receivers — create a new `Date` instead of mutating an existing one. Non-`Date` objects with the same method names are not flagged.   |
+| `require-primitive-string`  | Bans the `String` wrapper (`String(...)`, `new String(...)`) and the `String` type in type positions — use template literals and `string` instead (`String.raw` stays allowed).                                                                            |
+| `require-primitive-number`  | Bans the `Number` wrapper and the `Number` type — use `parseFloat` / `parseInt(str, 10)` and `number` instead (`Number.MAX_SAFE_INTEGER` stays allowed).                                                                                                   |
+| `require-primitive-boolean` | Bans the `Boolean` wrapper and the `Boolean` type — use explicit boolean checks and `boolean` instead.                                                                                                                                                     |
+| `prefer-date-fns`           | _Type-aware._ Bans `new Date(string)` / `Date.parse(string)` (non-ISO parsing is implementation-dependent) and direct Date component-accessor calls (`getFullYear`, `getMonth`, …) — use date-fns `parseISO` / `parse` and its accessor functions instead. |
+| `require-number-is-nan`     | Bans the coercing global `isNaN()` / `isFinite()` — they coerce their argument (`isNaN('foo')` is `true`, `isNaN(null)` is `false`); use `Number.isNaN()` / `Number.isFinite()`. Auto-fixable.                                                             |
+| `no-double-bang`            | Disallows the double-bang (`!!value`) operator for boolean coercion — write the explicit boolean check you mean (`value !== undefined`, `value.length > 0`, …) instead.                                                                                    |
 
 ### [`@murdough-solutions/angular-guardrails`](https://www.npmjs.com/package/@murdough-solutions/angular-guardrails)
 
@@ -76,16 +79,18 @@ lifecycle hygiene.
 | `no-nested-form`                            | Disallows a `<form>` nested inside another `<form>`, directly or through a child component that renders one. Configurable via `componentRoots` for walking `@Component` declarations. |
 | `no-subscribe-in-constructor-or-ng-on-init` | Disallows `subscribe()` calls in a component constructor or `ngOnInit` — bind observables in the template with the `\| async` pipe instead.                                           |
 | `require-form-for-form-group`               | Requires the `formGroup` / `formArray` directives to be placed on a `<form>` element.                                                                                                 |
+| `no-bypass-security-trust`                  | Disallows `DomSanitizer.bypassSecurityTrust*()` calls — they disable Angular's built-in sanitization (XSS vector); bind plain values and let Angular sanitize.                        |
 
 ### [`@murdough-solutions/typeorm-guardrails`](https://www.npmjs.com/package/@murdough-solutions/typeorm-guardrails)
 
 TypeORM query-API rules that keep repository result handling explicit and
 typed.
 
-| Rule                       | What it checks                                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `no-find-by-index`         | Disallows indexing the result of `findBy()` (`[0]`, `.at(0)`, array destructuring) — use `findOneBy()` instead. |
-| `require-typed-raw-result` | Requires a type argument on `getRawOne()` / `getRawMany()` so raw query results stay typed.                     |
+| Rule                       | What it checks                                                                                                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-find-by-index`         | Disallows indexing the result of `findBy()` (`[0]`, `.at(0)`, array destructuring) — use `findOneBy()` instead.                                                                                                                             |
+| `require-typed-raw-result` | Requires a type argument on `getRawOne()` / `getRawMany()` so raw query results stay typed.                                                                                                                                                 |
+| `no-interpolated-sql`      | Disallows unescaped string interpolation into SQL passed to TypeORM query-builder methods (`where`, `select`, join conditions, `returning`, …) — use bound parameters or an escaping function named in the rule's `escapeFunctions` option. |
 
 ### [`@murdough-solutions/nestjs-guardrails`](https://www.npmjs.com/package/@murdough-solutions/nestjs-guardrails)
 

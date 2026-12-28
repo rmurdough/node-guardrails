@@ -26,10 +26,13 @@ export default defineConfig(() => ({
       transformMixedEsModules: true,
     },
     lib: {
-      // Could also be a dictionary or array of multiple entry points.
-      entry: 'src/index.ts',
+      // Multiple entries: the plugin entry (`.` export) and the public
+      // utilities entry (`./utils` export).
+      entry: {
+        index: 'src/index.ts',
+        utils: 'src/utils/index.ts',
+      },
       name: '@murdough-solutions/typeorm-guardrails',
-      fileName: 'index',
       // Change this to the formats you want to support.
       // Don't forget to update your package.json as well.
       formats: ['es' as const],
@@ -40,6 +43,9 @@ export default defineConfig(() => ({
         '@murdough-solutions/eslint-utils',
         '@typescript-eslint/utils',
       ],
+      output: {
+        entryFileNames: '[name].js',
+      },
     },
   },
   test: {
