@@ -58,9 +58,14 @@ function isAllowedConstant(
   expression: TSESTree.Expression,
   allowedConstants: readonly string[],
 ): boolean {
+  if (expression.type === AST_NODE_TYPES.Identifier) {
+    return allowedConstants.includes(expression.name);
+  }
   return (
-    expression.type === AST_NODE_TYPES.Identifier &&
-    allowedConstants.includes(expression.name)
+    expression.type === AST_NODE_TYPES.MemberExpression &&
+    !expression.computed &&
+    expression.property.type === AST_NODE_TYPES.Identifier &&
+    allowedConstants.includes(expression.property.name)
   );
 }
 

@@ -41,6 +41,12 @@ ruleTester.run('no-interpolated-sql', rule, {
       code: 'qb.where(`LIMIT ${MAX_PAGE_SIZE}`)',
       options: [{ allowedConstants: ['MAX_PAGE_SIZE'] }],
     },
+    // Member expressions match on their dot-accessed property name
+    // (the entity-column-constant idiom, e.g. `${Entity.TableName}`).
+    {
+      code: 'qb.where(`LIMIT ${CONSTANTS.MAX}`)',
+      options: [{ allowedConstants: ['MAX'] }],
+    },
     // Each trust list covers its own expressions: a function call trusted
     // by allowedFunctions and a constant trusted by allowedConstants in the
     // same template.
@@ -120,9 +126,8 @@ ruleTester.run('no-interpolated-sql', rule, {
       errors: [{ messageId: 'interpolation' }],
     },
     {
-      // Boundary: only bare identifiers match — a member expression is
-      // flagged even when its property name is listed.
-      code: 'qb.where(`LIMIT ${CONSTANTS.MAX}`)',
+      // Boundary: computed access is not matched — only dot access.
+      code: 'qb.where(`LIMIT ${CONSTANTS["MAX"]}`)',
       options: [{ allowedConstants: ['MAX'] }],
       errors: [{ messageId: 'interpolation' }],
     },

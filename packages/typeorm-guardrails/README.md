@@ -97,8 +97,9 @@ bare function-call argument — e.g.,
 ``qb.where(brackets(qb => `x = ${y}`))`` — are not matched, while
 callbacks containing query-builder method calls are; templates inside
 object-literal arguments are treated as bound predicate values; trusted
-constants and functions match bare identifiers only — member forms
-like `${CONSTANTS.MAX}` are not matched.
+functions match bare identifiers only, while trusted constants also
+match dot-accessed property names (`${Entity.TableName}`) — computed
+access like `${CONSTANTS["MAX"]}` is not matched.
 
 #### Options
 
@@ -111,9 +112,11 @@ like `${CONSTANTS.MAX}` are not matched.
   [`escapeSqlLikeLiteral`](#escapesqllikeiteral) — see [Utils](#utils).
 - `allowedConstants` (`string[]`, default `[]`): names of interpolated
   constants considered safe (e.g. a fixed limit or sort direction held in
-  a module constant). Only bare identifiers are matched (the interpolation
-  written as `${MAX_PAGE_SIZE}`); member forms like `${CONSTANTS.MAX}` are
-  not matched.
+  a module constant, or an entity column constant like `TableName`).
+  Matched as a bare identifier (`${MAX_PAGE_SIZE}`) or a dot-accessed
+  property name (`${Entity.TableName}`); computed access like
+  `${CONSTANTS["MAX"]}` is not matched. Matching is by name only — the
+  rule does not verify what an identifier or receiver refers to.
 
 ## Utils
 
