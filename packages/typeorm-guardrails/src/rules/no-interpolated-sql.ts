@@ -2,13 +2,15 @@ import { AST_NODE_TYPES } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../utils/create-rule.js';
 
-type MessageId = 'unescaped';
+type MessageId = 'interpolation';
 
 interface RuleOptions {
-  escapeFunctions?: string[];
+  allowedFunctions?: string[];
+  allowedConstants?: string[];
 }
 
-const defaultEscapeFunctions: string[] = [];
+const defaultAllowedFunctions: string[] = [];
+const defaultAllowedConstants: string[] = [];
 
 /**
  * Query-builder methods whose string arguments become raw SQL, mapped to the
@@ -41,14 +43,24 @@ const sqlMethodPositions: Record<
   returning: { positions: [0], arraySafe: true },
 };
 
-function isEscapeCall(
+function isAllowedFunctionCall(
   expression: TSESTree.Expression,
-  escapeFunctions: readonly string[],
+  allowedFunctions: readonly string[],
 ): boolean {
   return (
     expression.type === AST_NODE_TYPES.CallExpression &&
     expression.callee.type === AST_NODE_TYPES.Identifier &&
-    escapeFunctions.includes(expression.callee.name)
+    allowedFunctions.includes(expression.callee.name)
+  );
+}
+
+function isAllowedConstant(
+  expression: TSESTree.Expression,
+  allowedConstants: readonly string[],
+): boolean {
+  return (
+    expression.type === AST_NODE_TYPES.Identifier &&
+    allowedConstants.includes(expression.name)
   );
 }
 
@@ -113,38 +125,50 @@ export default createRule<[RuleOptions], MessageId>({
     type: 'problem',
     docs: {
       description:
-        'Disallow unescaped string interpolation into SQL passed to TypeORM query-builder methods — use bound parameters or an allow-listed escaping function.',
+        'Disallow string interpolation in TypeORM queries — use bound parameters, an allow-listed function, or an allow-listed constant.',
     },
     messages: {
-      unescaped:
-        "Unescaped value interpolated into a SQL query. Use a bound parameter (e.g. qb.where('name = :name', { name })), or wrap the value in an escaping function listed in the rule's escapeFunctions option.",
+      interpolation:
+        "String interpolation into a TypeORM query. Use a bound parameter (e.g. qb.where('name = :name', { name })), or wrap the value in a function listed in the rule's allowedFunctions option, or interpolate a constant listed in the rule's allowedConstants option.",
     },
     schema: [
       {
         type: 'object',
         properties: {
-          escapeFunctions: {
+          allowedFunctions: {
             type: 'array',
             items: { type: 'string' },
             description:
               'Names of functions whose call result is safe to interpolate. Defaults to [].',
+          },
+          allowedConstants: {
+            type: 'array',
+            items: { type: 'string' },
+            description:
+              'Names of interpolated constants considered safe. Defaults to [].',
           },
         },
         additionalProperties: false,
       },
     ],
   },
-  defaultOptions: [{ escapeFunctions: [] }],
+  defaultOptions: [{ allowedFunctions: [], allowedConstants: [] }],
   create(context, [options]) {
-    const escapeFunctions = options.escapeFunctions ?? defaultEscapeFunctions;
+    const allowedFunctions =
+      options.allowedFunctions ?? defaultAllowedFunctions;
+    const allowedConstants =
+      options.allowedConstants ?? defaultAllowedConstants;
     return {
       TemplateLiteral(node): void {
         if (!isInSqlCallPosition(node)) {
           return;
         }
         node.expressions.forEach((expression) => {
-          if (!isEscapeCall(expression, escapeFunctions)) {
-            context.report({ node: expression, messageId: 'unescaped' });
+          if (
+            !isAllowedFunctionCall(expression, allowedFunctions) &&
+            !isAllowedConstant(expression, allowedConstants)
+          ) {
+            context.report({ node: expression, messageId: 'interpolation' });
           }
         });
       },

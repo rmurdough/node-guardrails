@@ -86,11 +86,11 @@ lifecycle hygiene.
 TypeORM query-API rules that keep repository result handling explicit and
 typed.
 
-| Rule                       | What it checks                                                                                                                                                                                                                              |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-find-by-index`         | Disallows indexing the result of `findBy()` (`[0]`, `.at(0)`, array destructuring) — use `findOneBy()` instead.                                                                                                                             |
-| `require-typed-raw-result` | Requires a type argument on `getRawOne()` / `getRawMany()` so raw query results stay typed.                                                                                                                                                 |
-| `no-interpolated-sql`      | Disallows unescaped string interpolation into SQL passed to TypeORM query-builder methods (`where`, `select`, join conditions, `returning`, …) — use bound parameters or an escaping function named in the rule's `escapeFunctions` option. |
+| Rule                       | What it checks                                                                                                                                                                                                    |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-find-by-index`         | Disallows indexing the result of `findBy()` (`[0]`, `.at(0)`, array destructuring) — use `findOneBy()` instead.                                                                                                   |
+| `require-typed-raw-result` | Requires a type argument on `getRawOne()` / `getRawMany()` so raw query results stay typed.                                                                                                                       |
+| `no-interpolated-sql`      | Disallows string interpolation in TypeORM queries (`where`, `select`, join conditions, `returning`, …) — use bound parameters, a function named in `allowedFunctions`, or a constant named in `allowedConstants`. |
 
 ### [`@murdough-solutions/nestjs-guardrails`](https://www.npmjs.com/package/@murdough-solutions/nestjs-guardrails)
 
