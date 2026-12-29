@@ -15,6 +15,7 @@ export default [
     },
     rules: {
       'nestjs-guardrails/require-inject-decorator': 'error',
+      'nestjs-guardrails/require-typed-controller-params': 'error',
     },
   },
 ];
@@ -42,3 +43,49 @@ export class Service {
   constructor(@Inject(Repository) private readonly repo: Repository) {}
 }
 ```
+
+### require-typed-controller-params
+
+Require a concrete type annotation on parameters decorated with `@Body()`,
+`@Query()` or `@Param()`. These decorators carry unvalidated request data, and
+an `any`, `unknown` or bare-bag annotation (`Record<string, unknown>`,
+`{ [key: string]: any }`, `object`) defeats the validation pipe — the payload
+never gets a concrete DTO shape. The decorators are self-identifying, so the
+enclosing class does not need `@Controller()`.
+
+```ts
+// invalid
+@Controller()
+export class DogsController {
+  @Post()
+  create(@Body() dto: Record<string, unknown>) {}
+}
+
+// valid
+@Controller()
+export class DogsController {
+  @Post()
+  create(@Body() dto: CreateDogDto) {}
+}
+```
+
+Limitations:
+
+- Only the exact decorator names `Body`, `Query` and `Param` are matched (in
+  both `@Body()` and bare `@Body` form). Custom wrappers such as
+  `@ValidatedBody()` are not matched.
+- `@Req`, `@Res`, `@Headers`, `@Session` and other framework decorators are
+  out of scope — they legitimately carry framework object types.
+- The rule does not verify that a referenced type is a class with validation
+  metadata — interfaces and type aliases pass; the guard is against the
+  `any`/`unknown` escape hatches, not DTO-class purity.
+- Annotations are matched syntactically, not semantically: a type alias that
+  resolves to `any` is not flagged, and generic wrappers beyond `Array<T>`
+  and `T[]` (e.g. `ReadonlyArray<any>`, `readonly any[]`) pass.
+- A parameter with a default value but no annotation (`@Body() dto =
+new CreateDogDto()`) is still flagged — the rule requires the annotation
+  itself.
+- TypeScript only allows parameter decorators on class methods and
+  constructors — the parser rejects decorated parameters on plain functions,
+  arrows, abstract methods and object-literal methods — so those are the only
+  parameters the rule can encounter.

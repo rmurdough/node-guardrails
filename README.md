@@ -83,22 +83,25 @@ lifecycle hygiene.
 
 ### [`@murdough-solutions/typeorm-guardrails`](https://www.npmjs.com/package/@murdough-solutions/typeorm-guardrails)
 
-TypeORM query-API rules that keep repository result handling explicit and
-typed.
+TypeORM query-API rules that keep queries scoped and ordered, and result
+handling explicit and typed.
 
-| Rule                       | What it checks                                                                                                                                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-find-by-index`         | Disallows indexing the result of `findBy()` (`[0]`, `.at(0)`, array destructuring) — use `findOneBy()` instead.                                                                                                   |
-| `require-typed-raw-result` | Requires a type argument on `getRawOne()` / `getRawMany()` so raw query results stay typed.                                                                                                                       |
-| `no-interpolated-sql`      | Disallows string interpolation in TypeORM queries (`where`, `select`, join conditions, `returning`, …) — use bound parameters, a function named in `allowedFunctions`, or a constant named in `allowedConstants`. |
+| Rule                           | What it checks                                                                                                                                                                                                    |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-find-by-index`             | Disallows indexing the result of `findBy()` (`[0]`, `.at(0)`, array destructuring) — use `findOneBy()` instead.                                                                                                   |
+| `require-typed-raw-result`     | Requires a type argument on `getRawOne()` / `getRawMany()` so raw query results stay typed.                                                                                                                       |
+| `no-interpolated-sql`          | Disallows string interpolation in TypeORM queries (`where`, `select`, join conditions, `returning`, …) — use bound parameters, a function named in `allowedFunctions`, or a constant named in `allowedConstants`. |
+| `require-order-for-pagination` | Requires an `order` clause when `find()` / `findAndCount()` options paginate with `skip` / `take` — without one, row order is non-deterministic and pages can repeat or skip rows.                                |
+| `require-where-for-mutations`  | Requires a `where()` condition on zero-argument QueryBuilder `delete()` / `update()` / `softDelete()` / `restore()` chains — an unfiltered builder mutation would affect every row.                               |
 
 ### [`@murdough-solutions/nestjs-guardrails`](https://www.npmjs.com/package/@murdough-solutions/nestjs-guardrails)
 
-NestJS dependency-injection rules.
+NestJS rules for dependency injection and typed controller inputs.
 
-| Rule                       | What it checks                                                                                                                                                                                |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `require-inject-decorator` | Requires an explicit injection decorator on every constructor parameter of an `@Injectable()` class — type-only resolution fails at runtime for interfaces or ambiguous tokens. Auto-fixable. |
+| Rule                              | What it checks                                                                                                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `require-inject-decorator`        | Requires an explicit injection decorator on every constructor parameter of an `@Injectable()` class — type-only resolution fails at runtime for interfaces or ambiguous tokens. Auto-fixable.               |
+| `require-typed-controller-params` | Requires a concrete type annotation on parameters decorated with `@Body()` / `@Query()` / `@Param()` — `any`, `unknown` or bare-bag types (`Record<string, unknown>`, `object`) defeat the validation pipe. |
 
 ### `@murdough-solutions/eslint-utils`
 

@@ -16,7 +16,9 @@ export default [
     rules: {
       'typeorm-guardrails/no-find-by-index': 'error',
       'typeorm-guardrails/no-interpolated-sql': 'error',
+      'typeorm-guardrails/require-order-for-pagination': 'error',
       'typeorm-guardrails/require-typed-raw-result': 'error',
+      'typeorm-guardrails/require-where-for-mutations': 'error',
     },
   },
 ];
@@ -117,6 +119,67 @@ access like `${CONSTANTS["MAX"]}` is not matched.
   (`${Entity.TableName}`); computed access like `${CONSTANTS["MAX"]}` is
   not matched. Matching is by name only — the rule does not verify what
   an identifier or receiver refers to.
+
+### require-where-for-mutations
+
+Require a `where()` condition on TypeORM QueryBuilder mutations. A
+`delete()` / `update()` / `softDelete()` / `restore()` chain with no where
+condition mutates every row — a mass-data incident waiting to happen. The
+rule matches zero-argument builder mutation calls whose fluent chain
+contains a query-builder marker (`createQueryBuilder`, `execute`, `from`,
+or `set`) but no `where` / `andWhere` / `orWhere`; Repository criteria
+methods (`repo.delete(id)`, `repo.update(id, partial)`) and `Map`/`Set`
+`.delete(key)` always take arguments, so they are never flagged.
+
+```ts
+// invalid
+await repo.createQueryBuilder().delete().from(User).execute();
+
+// valid
+await repo
+  .createQueryBuilder()
+  .delete()
+  .from(User)
+  .where('id = :id', { id })
+  .execute();
+```
+
+Limitations: conditions applied to the builder in a separate statement
+before the chain (`qb.where('...'); qb.delete().execute();`) are not
+tracked; a chain carrying no marker at all (a detached `qb.delete()` with
+no `from()`, `execute()`, `set()`, or `createQueryBuilder` in the same
+chain) is not flagged; computed member access (`qb["delete"]()`) is not
+matched; `upsert()` and `insert()` are out of scope — they are not
+mass-mutation vectors.
+
+### require-order-for-pagination
+
+Require an `order` clause on paginated `find()` / `findAndCount()`
+queries. With `skip` / `take` but no `order`, row order is
+non-deterministic, so pages can repeat or skip rows. The rule inspects
+every object-literal argument of a `find()` / `findAndCount()` member
+call (options may be the second argument, e.g.
+`manager.find(Entity, options)`) and flags one that has a top-level
+`skip` or `take` key but no top-level `order` key.
+
+```ts
+// invalid
+const [users, total] = await repo.findAndCount({ skip, take });
+
+// valid
+const [users, total] = await repo.findAndCount({
+  skip,
+  take,
+  order: { id: 'ASC' },
+});
+```
+
+Limitations: the rule is syntactic — options objects built in a variable
+or passed spread-only (`find({ ...opts })`, where `skip` / `take` live
+inside `opts`) are not inspected, an `order` key counts as present even
+when its value is `undefined`, computed member access (`repo["find"](...)`)
+is not matched, and `findOne` / `count` / `findBy` are not triggers
+(single-row or non-paginated).
 
 ## Utils
 
