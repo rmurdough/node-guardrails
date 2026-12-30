@@ -38,8 +38,6 @@ interface NewImportLine {
 // `undefined` when it already is, `null` when no safe fix exists.
 type ImportPlan = ImportEdit | NewImportLine | null | undefined;
 
-const injectionDecoratorName = /^Inject/;
-
 function isInjectionDecorator(decorator: TSESTree.Decorator): boolean {
   const expression = decorator.expression;
   const callee =
@@ -48,7 +46,7 @@ function isInjectionDecorator(decorator: TSESTree.Decorator): boolean {
       : expression;
   return (
     callee.type === AST_NODE_TYPES.Identifier &&
-    injectionDecoratorName.test(callee.name)
+    callee.name.startsWith('Inject')
   );
 }
 
@@ -78,7 +76,7 @@ function bindingIdentifier(
 function decoratorInsertionNode(
   parameter: ConstructorParameter,
 ): TSESTree.Node {
-  const [first] = parameter.decorators;
+  const first = parameter.decorators.at(0);
   return first && first.range[0] < parameter.range[0] ? first : parameter;
 }
 
@@ -220,7 +218,7 @@ function promoteTypeImport(
   const importToken = sourceCode.getFirstToken(declaration);
   const typeToken = importToken && sourceCode.getTokenAfter(importToken);
   const afterType = typeToken && sourceCode.getTokenAfter(typeToken);
-  if (!typeToken || typeToken.value !== 'type' || !afterType) {
+  if (typeToken?.value !== 'type' || !afterType) {
     return null;
   }
   const others = declaration.specifiers.filter((other) => other !== specifier);
@@ -251,7 +249,7 @@ function importPlan(
     }
     return { line: `import { ${importName} } from '${importSource}';` };
   }
-  const [definition] = variable.defs;
+  const definition = variable.defs.at(0);
   if (definition === undefined || variable.defs.length !== 1) {
     return null;
   }
@@ -319,8 +317,8 @@ export default createRule({
         'Constructor parameter "{{name}}" of an @Injectable() class has no injection decorator. Add @Inject(Token) (or @InjectDataSource()) to every constructor parameter.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create: (context) => {
     const pending: PendingReport[] = [];
     let typeOnly = new Set<string>();

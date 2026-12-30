@@ -86,10 +86,14 @@ function isAllowedConstant(
  */
 function isInSqlCallPosition(node: TSESTree.TemplateLiteral): boolean {
   let child: TSESTree.Node = node;
-  // The root Program node's `parent` is null at runtime (typed as Node, so
-  // TypeScript does not catch it) — the walk must stop on null too.
-  let current: TSESTree.Node | null | undefined = node.parent;
-  while (current !== null && current !== undefined) {
+  // `parent` is typed as non-null, but the root Program node's parent is null
+  // at runtime — the walk stops at Program itself, so `.parent` is never read
+  // off the root and the loop needs no null guards.
+  let current: TSESTree.Node = node.parent;
+  for (;;) {
+    if (current.type === AST_NODE_TYPES.Program) {
+      return false;
+    }
     if (current.type === AST_NODE_TYPES.ObjectExpression) {
       return false;
     }
@@ -113,7 +117,10 @@ function isInSqlCallPosition(node: TSESTree.TemplateLiteral): boolean {
       if (index === -1 || !config.positions.includes(index)) {
         return false;
       }
-      if (config.arraySafe && child.type === AST_NODE_TYPES.ArrayExpression) {
+      if (
+        config.arraySafe === true &&
+        child.type === AST_NODE_TYPES.ArrayExpression
+      ) {
         return false;
       }
       return true;
@@ -121,7 +128,6 @@ function isInSqlCallPosition(node: TSESTree.TemplateLiteral): boolean {
     child = current;
     current = current.parent;
   }
-  return false;
 }
 
 export default createRule<[RuleOptions], MessageId>({
@@ -156,8 +162,8 @@ export default createRule<[RuleOptions], MessageId>({
         additionalProperties: false,
       },
     ],
+    defaultOptions: [{ allowedFunctions: [], allowedConstants: [] }],
   },
-  defaultOptions: [{ allowedFunctions: [], allowedConstants: [] }],
   create(context, [options]) {
     const allowedFunctions =
       options.allowedFunctions ?? defaultAllowedFunctions;

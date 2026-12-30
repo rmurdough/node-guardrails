@@ -283,8 +283,8 @@ export default createRule({
         '`{{name}}` is disposable but never disposed. Declare it with `using`/`await using`, or call its `[Symbol.dispose]()`/`[Symbol.asyncDispose]()` method (e.g. in `afterAll` or a `finally` block).',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     const services = ESLintUtils.getParserServices(context);
     const checker = services.program.getTypeChecker();

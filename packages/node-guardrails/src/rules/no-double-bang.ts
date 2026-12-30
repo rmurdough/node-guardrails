@@ -16,8 +16,8 @@ export default createRule<[], MessageId>({
         'Avoid using the double-bang (!!) operator for boolean coercion. Use type explicit boolean checks instead.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     return {
       UnaryExpression(node): void {

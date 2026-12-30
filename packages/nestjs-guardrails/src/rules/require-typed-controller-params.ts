@@ -105,17 +105,12 @@ function isUntypedAnnotation(
           return true;
         case 'Record':
           return (
-            params !== undefined &&
-            params.length === 2 &&
+            params?.length === 2 &&
             params[0].type === AST_NODE_TYPES.TSStringKeyword &&
             isAnyOrUnknown(params[1])
           );
         case 'Array':
-          return (
-            params !== undefined &&
-            params.length === 1 &&
-            isAnyOrUnknown(params[0])
-          );
+          return params?.length === 1 && isAnyOrUnknown(params[0]);
         default:
           return false;
       }
@@ -152,8 +147,8 @@ export default createRule({
         'Controller parameter "{{name}}" (@{{decorator}}()) is typed as {{type}} — request data reaches the handler without a concrete DTO shape, so the validation pipe cannot transform or validate it. Annotate it with a class or interface describing the payload.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create: (context) => {
     const { sourceCode } = context;
     const checkParameter = (parameter: TSESTree.Parameter): void => {

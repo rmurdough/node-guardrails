@@ -1,5 +1,6 @@
 import { AST_NODE_TYPES, ASTUtils } from '@typescript-eslint/utils';
 import type { TSESTree } from '@typescript-eslint/utils';
+import type { AnyRuleModule } from '@murdough-solutions/eslint-utils';
 import { createRule } from './create-rule.js';
 
 interface PrimitiveRuleOptions {
@@ -18,7 +19,9 @@ interface PrimitiveRuleOptions {
 // or boxed by the wrapper object. Reading properties off the wrapper
 // namespace (`String.raw`, `Number.MAX_SAFE_INTEGER`) is not a coercion and
 // stays allowed.
-export function createPrimitiveRule(options: PrimitiveRuleOptions) {
+export function createPrimitiveRule(
+  options: PrimitiveRuleOptions,
+): AnyRuleModule {
   return createRule({
     name: options.name,
     meta: {
@@ -31,8 +34,8 @@ export function createPrimitiveRule(options: PrimitiveRuleOptions) {
         usePrimitiveType: options.typeMessage,
       },
       schema: [],
+      defaultOptions: [],
     },
-    defaultOptions: [],
     create(context) {
       // Type aliases and interfaces declared in this file shadow the wrapper
       // type. Classes, enums, imports and type parameters shadow it through

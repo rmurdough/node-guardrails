@@ -68,8 +68,8 @@ export default createRule({
         'Do not read the first element of a findBy() result ([0], .at(0) or array destructuring). Use findOneBy() with a fully-scoped where clause instead.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     return {
       MemberExpression(node): void {

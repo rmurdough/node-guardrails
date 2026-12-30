@@ -46,8 +46,8 @@ export default createRule({
         'find()/findAndCount() options paginate with skip/take but set no order — row order is non-deterministic, so pages can repeat or skip rows. Add an order clause (e.g. order: { id: "ASC" }).',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     return {
       CallExpression(node): void {

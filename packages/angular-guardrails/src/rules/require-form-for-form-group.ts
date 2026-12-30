@@ -31,8 +31,8 @@ export default createRule({
         'Do not put [{{ directive }}] on <{{ element }}>. Bind the root form directive to a <form> element, and bind nested groups inside it with formGroupName or formArrayName.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     return {
       Element(node: TemplateElement): void {

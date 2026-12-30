@@ -12,8 +12,8 @@ export default createRule({
         'getRawOne()/getRawMany() without a type argument returns any. Add a named row interface as the type argument (e.g. getRawMany<CountRawRow>()).',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     return {
       'CallExpression[callee.property.name=/^getRaw(One|Many)$/]:not([typeArguments])'(
