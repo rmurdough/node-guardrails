@@ -38,8 +38,6 @@ interface NewImportLine {
 // `undefined` when it already is, `null` when no safe fix exists.
 type ImportPlan = ImportEdit | NewImportLine | null | undefined;
 
-const injectionDecoratorName = /^Inject/;
-
 function isInjectionDecorator(decorator: TSESTree.Decorator): boolean {
   const expression = decorator.expression;
   const callee =
@@ -48,7 +46,7 @@ function isInjectionDecorator(decorator: TSESTree.Decorator): boolean {
       : expression;
   return (
     callee.type === AST_NODE_TYPES.Identifier &&
-    injectionDecoratorName.test(callee.name)
+    callee.name.startsWith('Inject')
   );
 }
 
@@ -220,7 +218,7 @@ function promoteTypeImport(
   const importToken = sourceCode.getFirstToken(declaration);
   const typeToken = importToken && sourceCode.getTokenAfter(importToken);
   const afterType = typeToken && sourceCode.getTokenAfter(typeToken);
-  if (!typeToken || typeToken.value !== 'type' || !afterType) {
+  if (typeToken?.value !== 'type' || !afterType) {
     return null;
   }
   const others = declaration.specifiers.filter((other) => other !== specifier);

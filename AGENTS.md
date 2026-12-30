@@ -76,10 +76,14 @@ The lint config is the source of truth: the root `eslint.config.mjs` plus each
 project's `eslint.config.mjs`.
 
 - **Aggressive self-validation:** this repo ships ESLint rules, so the root
-  config layers `typescript-eslint`'s `strictTypeChecked` tier (type-aware
-  rules via `projectService`) on top of the Nx configs — every `.ts`/`.mts`
-  file is checked against real types. Keep it that way; don't downgrade tiers
-  or blanket-disable rules.
+  config enables every officially curated `typescript-eslint` tier
+  (`strictTypeChecked` + `stylisticTypeChecked` — the cumulative union of all
+  six shared tiers), plus non-tier official rules enabled explicitly
+  (`explicit-function-return-type`, `naming-convention`, `prefer-readonly`,
+  `promise-function-async`, `require-array-sort-compare`,
+  `strict-boolean-expressions`, `switch-exhaustiveness-check`), all type-aware
+  via `projectService` — every `.ts`/`.mts` file is checked against real
+  types. Keep it that way; don't downgrade tiers or blanket-disable rules.
 - **Rule defaults live in `meta.defaultOptions`** — the top-level
   `defaultOptions` property is deprecated and ESLint's runtime ignores it;
   only `meta.defaultOptions` is merged into `context.options`.

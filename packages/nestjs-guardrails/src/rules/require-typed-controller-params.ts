@@ -105,17 +105,12 @@ function isUntypedAnnotation(
           return true;
         case 'Record':
           return (
-            params !== undefined &&
-            params.length === 2 &&
+            params?.length === 2 &&
             params[0].type === AST_NODE_TYPES.TSStringKeyword &&
             isAnyOrUnknown(params[1])
           );
         case 'Array':
-          return (
-            params !== undefined &&
-            params.length === 1 &&
-            isAnyOrUnknown(params[0])
-          );
+          return params?.length === 1 && isAnyOrUnknown(params[0]);
         default:
           return false;
       }

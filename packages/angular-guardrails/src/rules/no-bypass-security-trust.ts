@@ -4,8 +4,6 @@ import { createRule } from '../utils/create-rule.js';
 
 type MessageId = 'bypass';
 
-const BYPASS_PATTERN = /^bypassSecurityTrust/;
-
 function bypassMethodName(node: TSESTree.CallExpression): string | undefined {
   const callee = node.callee;
   // Deliberate limitation: computed access like sanitizer['bypassSecurityTrustHtml'](...) is not flagged.
@@ -16,9 +14,8 @@ function bypassMethodName(node: TSESTree.CallExpression): string | undefined {
   ) {
     return undefined;
   }
-  return BYPASS_PATTERN.test(callee.property.name)
-    ? callee.property.name
-    : undefined;
+  const methodName = callee.property.name;
+  return methodName.startsWith('bypassSecurityTrust') ? methodName : undefined;
 }
 
 export default createRule<[], MessageId>({

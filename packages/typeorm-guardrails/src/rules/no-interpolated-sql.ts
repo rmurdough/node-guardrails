@@ -117,7 +117,10 @@ function isInSqlCallPosition(node: TSESTree.TemplateLiteral): boolean {
       if (index === -1 || !config.positions.includes(index)) {
         return false;
       }
-      if (config.arraySafe && child.type === AST_NODE_TYPES.ArrayExpression) {
+      if (
+        config.arraySafe === true &&
+        child.type === AST_NODE_TYPES.ArrayExpression
+      ) {
         return false;
       }
       return true;
