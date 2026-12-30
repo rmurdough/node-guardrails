@@ -77,8 +77,8 @@ export default createRule<[], MessageId>({
         'Do not call subscribe() in the component {{ location }}. Expose the observable and bind it in the template with the | async pipe instead.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     return {
       CallExpression(node): void {

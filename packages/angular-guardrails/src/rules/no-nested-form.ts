@@ -65,8 +65,8 @@ export default createRule<[RuleOptions], MessageId>({
         additionalProperties: false,
       },
     ],
+    defaultOptions: [{ componentRoots: ['.'] }],
   },
-  defaultOptions: [{ componentRoots: ['.'] }],
   create(context, [options]) {
     const roots = (options.componentRoots ?? ['.']).map((root) =>
       path.resolve(context.cwd, root),

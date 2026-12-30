@@ -45,8 +45,8 @@ export default createRule<[], MessageId>({
         'Do not call {{name}}() on a Date directly. Use {{replacement}}() from date-fns instead.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     const services = ESLintUtils.getParserServices(context);
     const checker = services.program.getTypeChecker();
@@ -89,10 +89,7 @@ export default createRule<[], MessageId>({
           return;
         }
         const [argument] = node.arguments;
-        if (
-          argument !== undefined &&
-          isStringLike(services.getTypeAtLocation(argument))
-        ) {
+        if (isStringLike(services.getTypeAtLocation(argument))) {
           context.report({
             node,
             messageId: 'parseString',
@@ -118,7 +115,6 @@ export default createRule<[], MessageId>({
           const [argument] = node.arguments;
           if (
             node.arguments.length === 1 &&
-            argument !== undefined &&
             isStringLike(services.getTypeAtLocation(argument))
           ) {
             context.report({

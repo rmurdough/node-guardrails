@@ -75,6 +75,14 @@ Applies to all four rule packages (`node-guardrails`, `angular-guardrails`,
 The lint config is the source of truth: the root `eslint.config.mjs` plus each
 project's `eslint.config.mjs`.
 
+- **Aggressive self-validation:** this repo ships ESLint rules, so the root
+  config layers `typescript-eslint`'s `strictTypeChecked` tier (type-aware
+  rules via `projectService`) on top of the Nx configs — every `.ts`/`.mts`
+  file is checked against real types. Keep it that way; don't downgrade tiers
+  or blanket-disable rules.
+- **Rule defaults live in `meta.defaultOptions`** — the top-level
+  `defaultOptions` property is deprecated and ESLint's runtime ignores it;
+  only `meta.defaultOptions` is merged into `context.options`.
 - **Lint fails on any warning.**
 - **Fix the code rather than disabling a rule.** Do not disable
   `no-unused-vars` — prefix unused parameters with `_` or omit them.

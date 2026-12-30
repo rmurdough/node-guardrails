@@ -57,11 +57,8 @@ function pipeChainHasTeardown(
     );
   };
 
-  let current: TSESTree.Node | undefined = receiver;
-  while (
-    current !== undefined &&
-    current.type === AST_NODE_TYPES.CallExpression
-  ) {
+  let current: TSESTree.Node = receiver;
+  while (current.type === AST_NODE_TYPES.CallExpression) {
     // Annotated to break the inference cycle: `current` is reassigned from
     // `callee.object` below, so an inferred `callee` type would depend on
     // itself.
@@ -253,8 +250,8 @@ export default createRule<[RuleOptions], MessageId>({
         additionalProperties: false,
       },
     ],
+    defaultOptions: [{ completers: defaultCompleters }],
   },
-  defaultOptions: [{ completers: defaultCompleters }],
   create(context, [options]) {
     const completers = new Set(options.completers ?? defaultCompleters);
     return {

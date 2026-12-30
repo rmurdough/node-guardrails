@@ -1,4 +1,4 @@
-import { AST_NODE_TYPES, ASTUtils } from '@typescript-eslint/utils';
+import { AST_NODE_TYPES, ASTUtils, TSESLint } from '@typescript-eslint/utils';
 import { createRule } from '../utils/create-rule.js';
 
 type MessageId = 'coercingCheck';
@@ -19,8 +19,8 @@ export default createRule<[], MessageId>({
         '{{name}}() coerces its argument, so it gives misleading results for non-numbers. Use Number.{{name}}() to check numbers without coercion.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     // Deliberate limitation: member forms (globalThis.isNaN(...) / window.isNaN(...)) are not flagged.
     return {
@@ -46,7 +46,8 @@ export default createRule<[], MessageId>({
         );
         if (
           variable === null ||
-          (variable.scope.type === 'global' && variable.defs.length === 0)
+          (variable.scope.type === TSESLint.Scope.ScopeType.global &&
+            variable.defs.length === 0)
         ) {
           context.report({
             node,

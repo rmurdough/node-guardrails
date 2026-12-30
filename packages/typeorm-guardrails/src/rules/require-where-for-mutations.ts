@@ -27,13 +27,16 @@ function chainMethods(
 
   let node: TSESTree.Node = trigger;
   for (;;) {
-    const parent: TSESTree.Node | undefined = node.parent;
+    // Annotated to break the inference cycle (`node` is reassigned from
+    // `parent.parent` below) — and `node` is always a CallExpression here
+    // (the trigger, or a callee verified below), so its parent exists.
+    const parent: TSESTree.Node = node.parent;
     if (
-      parent?.type === AST_NODE_TYPES.MemberExpression &&
+      parent.type === AST_NODE_TYPES.MemberExpression &&
       !parent.computed &&
       parent.object === node &&
       parent.property.type === AST_NODE_TYPES.Identifier &&
-      parent.parent?.type === AST_NODE_TYPES.CallExpression &&
+      parent.parent.type === AST_NODE_TYPES.CallExpression &&
       parent.parent.callee === parent
     ) {
       methods.add(parent.property.name);
@@ -83,8 +86,8 @@ export default createRule({
         'QueryBuilder .{{method}}() has no where() condition — it would affect every row. Add .where() (or .andWhere()) before .execute() to scope the mutation.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     return {
       CallExpression(node): void {

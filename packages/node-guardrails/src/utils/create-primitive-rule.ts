@@ -31,8 +31,8 @@ export function createPrimitiveRule(options: PrimitiveRuleOptions) {
         usePrimitiveType: options.typeMessage,
       },
       schema: [],
+      defaultOptions: [],
     },
-    defaultOptions: [],
     create(context) {
       // Type aliases and interfaces declared in this file shadow the wrapper
       // type. Classes, enums, imports and type parameters shadow it through

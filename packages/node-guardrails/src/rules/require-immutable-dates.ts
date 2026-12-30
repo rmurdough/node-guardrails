@@ -38,8 +38,8 @@ export default createRule({
         '`{{name}}()` mutates the `Date` in place. Treat dates as immutable — create a new `Date` instead of mutating an existing one.',
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     const services = ESLintUtils.getParserServices(context);
     const checker = services.program.getTypeChecker();

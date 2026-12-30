@@ -95,7 +95,7 @@ function readMetadataObject(
   ) {
     return undefined;
   }
-  const [argument] = call.arguments;
+  const argument = call.arguments.at(0);
   return argument !== undefined && ts.isObjectLiteralExpression(argument)
     ? argument
     : undefined;

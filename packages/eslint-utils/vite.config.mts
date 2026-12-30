@@ -16,9 +16,6 @@ export default defineConfig(() => ({
     outDir: './dist',
     emptyOutDir: true,
     reportCompressedSize: true,
-    commonjsOptions: {
-      transformMixedEsModules: true,
-    },
     lib: {
       entry: 'src/index.ts',
       name: '@murdough-solutions/eslint-utils',

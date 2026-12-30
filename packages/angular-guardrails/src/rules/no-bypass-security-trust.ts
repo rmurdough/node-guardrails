@@ -34,8 +34,8 @@ export default createRule<[], MessageId>({
         "Do not call {{name}}() — it disables Angular's built-in sanitization and can introduce XSS. Bind the plain value (e.g. to [innerHTML]) and let Angular sanitize it.",
     },
     schema: [],
+    defaultOptions: [],
   },
-  defaultOptions: [],
   create(context) {
     return {
       CallExpression(node): void {
