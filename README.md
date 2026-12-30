@@ -97,10 +97,12 @@ handling explicit and typed.
 
 ### [`@murdough-solutions/nestjs-guardrails`](https://www.npmjs.com/package/@murdough-solutions/nestjs-guardrails)
 
-NestJS rules for dependency injection and typed controller inputs.
+NestJS rules for dependency injection, typed controller inputs, and keeping
+database access in the service layer.
 
 | Rule                              | What it checks                                                                                                                                                                                              |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-repository-in-controller`     | Disallows injecting a TypeORM repository into a `@Controller()` class via `@InjectRepository()` — database access belongs in an `@Injectable()` service, not the controller.                                |
 | `require-inject-decorator`        | Requires an explicit injection decorator on every constructor parameter of an `@Injectable()` class — type-only resolution fails at runtime for interfaces or ambiguous tokens. Auto-fixable.               |
 | `require-typed-controller-params` | Requires a concrete type annotation on parameters decorated with `@Body()` / `@Query()` / `@Param()` — `any`, `unknown` or bare-bag types (`Record<string, unknown>`, `object`) defeat the validation pipe. |
 
