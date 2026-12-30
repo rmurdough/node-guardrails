@@ -80,6 +80,7 @@ lifecycle hygiene.
 | `no-subscribe-in-constructor-or-ng-on-init` | Disallows `subscribe()` calls in a component constructor or `ngOnInit` — bind observables in the template with the `\| async` pipe instead.                                           |
 | `require-form-for-form-group`               | Requires the `formGroup` / `formArray` directives to be placed on a `<form>` element.                                                                                                 |
 | `no-bypass-security-trust`                  | Disallows `DomSanitizer.bypassSecurityTrust*()` calls — they disable Angular's built-in sanitization (XSS vector); bind plain values and let Angular sanitize.                        |
+| `require-subscribe-teardown`                | Requires every `subscribe()` call to have a teardown — a teardown operator in the pipe, or a stored `Subscription` unsubscribed in `ngOnDestroy` / `DestroyRef.onDestroy`.            |
 
 ### [`@murdough-solutions/typeorm-guardrails`](https://www.npmjs.com/package/@murdough-solutions/typeorm-guardrails)
 

@@ -4,6 +4,7 @@ import noBypassSecurityTrust from './rules/no-bypass-security-trust.js';
 import noNestedForm from './rules/no-nested-form.js';
 import noSubscribeInConstructorOrNgOnInit from './rules/no-subscribe-in-constructor-or-ng-on-init.js';
 import requireFormForFormGroup from './rules/require-form-for-form-group.js';
+import requireSubscribeTeardown from './rules/require-subscribe-teardown.js';
 
 // Option types are local, non-exported interfaces in each rule file;
 // toEslintRules re-types rules as RuleModule<string, unknown[]>, so they
@@ -15,4 +16,5 @@ export const rules = toEslintRules({
   'no-subscribe-in-constructor-or-ng-on-init':
     noSubscribeInConstructorOrNgOnInit,
   'require-form-for-form-group': requireFormForFormGroup,
+  'require-subscribe-teardown': requireSubscribeTeardown,
 });
