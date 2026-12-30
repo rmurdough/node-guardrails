@@ -24,6 +24,7 @@ export default [
       'angular-guardrails/no-nested-form': 'error',
       'angular-guardrails/no-subscribe-in-constructor-or-ng-on-init': 'error',
       'angular-guardrails/require-form-for-form-group': 'error',
+      'angular-guardrails/require-subscribe-teardown': 'error',
     },
   },
 ];
@@ -143,3 +144,70 @@ this.sanitizer.bypassSecurityTrustHtml(body);
 // valid
 this.sanitizer.sanitize(SecurityContext.HTML, body);
 ```
+
+### require-subscribe-teardown
+
+Require every `subscribe()` call to have a teardown. A subscription that is
+never torn down outlives its owner — it keeps firing after the component is
+destroyed, writes into dead state, and holds the scope graph alive. A
+subscription counts as torn down when its pipe contains a teardown operator
+(`takeUntil`, `takeUntilDestroyed`, `take`, `takeWhile`, `first`, `last`), or
+when the returned `Subscription` is stored on a class field and unsubscribed
+in `ngOnDestroy` or `DestroyRef.onDestroy`.
+
+```ts
+// invalid — no teardown anywhere
+this.service.data$.subscribe((data) => (this.data = data));
+```
+
+```ts
+// valid — teardown operator in the pipe
+this.service.data$
+  .pipe(takeUntilDestroyed())
+  .subscribe((data) => (this.data = data));
+```
+
+```ts
+// valid — stored and unsubscribed in the teardown hook
+export class UserComponent implements OnDestroy {
+  private sub?: Subscription;
+
+  load() {
+    this.sub = this.service.user$.subscribe((user) => (this.user = user));
+  }
+
+  ngOnDestroy() {
+    this.sub?.unsubscribe();
+  }
+}
+```
+
+#### Options
+
+- `completers` (`string[]`, default `["takeUntil", "takeUntilDestroyed", "take", "takeWhile", "first", "last"]`):
+  operator names that count as teardown when present in the subscription pipe
+  (matched by operator name, including member-form calls like
+  `rxjs.takeUntil(…)`). Providing the option replaces the default set — list
+  the defaults alongside any project wrappers you add
+  (`["takeUntil", "takeUntilDestroyed", "untilDestroyed"]`).
+
+#### Limitations
+
+- An operator anywhere in the pipe counts; placement inside the pipe is not
+  validated (`pipe(takeUntilDestroyed(), switchMap(…))` passes this rule but
+  leaks the inner subscription — that is `rxjs-x/no-unsafe-takeuntil`'s job).
+- Naturally-completing one-shot sources (`http.get()`, `of()`, `from()`) are
+  flagged too; `takeUntilDestroyed()` is a safe no-op on them (it needs an
+  injection context — outside one it throws NG0203; use
+  `takeUntil(<destroy notifier>)` or the stored pattern there), or disable the
+  rule for those files in your config.
+- The teardown hook must live in the same class that stores the Subscription;
+  base classes are not analysed.
+- Teardown must be written inline in the hook: a hook that delegates to a
+  named method (`ngOnDestroy() { this.cleanup(); }`) or an `onDestroy`
+  callback passed by reference (`ref.onDestroy(this.cleanup)`) is not
+  recognised — the unsubscribe call must appear inside the hook's own body
+  or inside an inline `onDestroy` callback.
+- The subscription-array pattern (`this.subs.push(obs.subscribe(…))`) and
+  locally-stored subscriptions (`const sub = obs.subscribe(…)`) are not
+  recognised — only a direct `this.<field> = …subscribe(…)` assignment is.
