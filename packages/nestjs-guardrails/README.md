@@ -14,6 +14,7 @@ export default [
       'nestjs-guardrails': { rules },
     },
     rules: {
+      'nestjs-guardrails/no-repository-in-controller': 'error',
       'nestjs-guardrails/require-inject-decorator': 'error',
       'nestjs-guardrails/require-typed-controller-params': 'error',
     },
@@ -22,6 +23,38 @@ export default [
 ```
 
 ## Rules
+
+### no-repository-in-controller
+
+Disallow injecting a TypeORM repository into a `@Controller()` class. A
+controller should orchestrate HTTP concerns and delegate data access to an
+`@Injectable()` service — injecting a repository directly couples the HTTP layer
+to the database and bypasses the service layer.
+
+```ts
+// invalid
+@Controller()
+export class DogsController {
+  constructor(@InjectRepository(Dog) private readonly repo: Repository<Dog>) {}
+}
+
+// valid
+@Controller()
+export class DogsController {
+  constructor(private readonly dogsService: DogsService) {}
+}
+```
+
+Limitations:
+
+- Only the exact decorator names `Controller` and `InjectRepository` are
+  matched, in both the `@Controller()` / `@InjectRepository(Entity)` call form
+  and the bare `@Controller` form. Member expressions such as
+  `@scope.InjectRepository()` are not matched.
+- The manual `@Inject(getRepositoryToken(Entity))` form is not flagged — only
+  the `@InjectRepository()` decorator is.
+- The rule targets injection only; repository access that reaches a controller
+  by any other means is out of scope.
 
 ### require-inject-decorator
 
