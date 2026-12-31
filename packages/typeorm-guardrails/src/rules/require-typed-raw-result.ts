@@ -1,3 +1,4 @@
+import type { TSESTree } from '@typescript-eslint/utils';
 import { createRule } from '../utils/create-rule.js';
 
 export default createRule({
@@ -16,8 +17,11 @@ export default createRule({
   },
   create(context) {
     return {
+      // This selector uses a regex and `:not()`, which the typed RuleListener
+      // cannot map to a node type (it falls back to `RuleFunction<never>`),
+      // so the parameter is annotated with the concrete node type.
       'CallExpression[callee.property.name=/^getRaw(One|Many)$/]:not([typeArguments])'(
-        node,
+        node: TSESTree.CallExpression,
       ): void {
         context.report({ node, messageId: 'restricted' });
       },

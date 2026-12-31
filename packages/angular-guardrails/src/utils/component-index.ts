@@ -149,7 +149,7 @@ function collectElementNames(
     return;
   }
   if (node.type === 'Element' && 'name' in node) {
-    const name: unknown = node.name;
+    const name = node.name;
     if (typeof name === 'string') {
       names.add(name);
     }
