@@ -23,7 +23,9 @@ export default [
       'angular-guardrails/no-bypass-security-trust': 'error',
       'angular-guardrails/no-nested-form': 'error',
       'angular-guardrails/no-subscribe-in-constructor-or-ng-on-init': 'error',
+      'angular-guardrails/no-template-driven-forms': 'error',
       'angular-guardrails/require-form-for-form-group': 'error',
+      'angular-guardrails/require-readonly-component-property': 'error',
       'angular-guardrails/require-subscribe-teardown': 'error',
     },
   },
@@ -128,6 +130,43 @@ only receives the native submit and reset events when its host is a `<form>`.
 </form>
 ```
 
+### no-template-driven-forms
+
+Disallow template-driven forms. `ngForm` and `ngModelGroup` carry mutable
+form state inside the template and are always reported; `ngModel` bindings
+(`ngModel`, `[ngModel]`, `[(ngModel)]`) are reported unless their element is
+listed in `allowedElements`. A standalone `(ngModelChange)` output is not
+inspected. Template-driven forms also bypass the reactive-forms rules
+(`require-form-for-form-group` and `no-nested-form` only fire when reactive
+directives are present), so they would otherwise go unguarded.
+
+```html
+<!-- invalid -->
+<form #checkout="ngForm">
+  <div ngModelGroup="address">
+    <input [(ngModel)]="street" />
+  </div>
+</form>
+```
+
+```html
+<!-- valid -->
+<form [formGroup]="checkout">
+  <div formGroupName="address">
+    <input formControlName="street" />
+  </div>
+</form>
+```
+
+#### Options
+
+- `allowedElements` (`string[]`, default `[]`): element tag names whose
+  `ngModel` bindings are excused — an interoperability exception for
+  components that expose a value through `ngModel` as a view convenience
+  (e.g. a custom `ControlValueAccessor`), not an endorsement of
+  template-driven forms. `ngForm` and `ngModelGroup` are reported even on
+  allowed elements.
+
 ### no-bypass-security-trust
 
 `DomSanitizer.bypassSecurityTrust*()` disables Angular's built-in
@@ -211,3 +250,35 @@ export class UserComponent implements OnDestroy {
 - The subscription-array pattern (`this.subs.push(obs.subscribe(…))`) and
   locally-stored subscriptions (`const sub = obs.subscribe(…)`) are not
   recognised — only a direct `this.<field> = …subscribe(…)` assignment is.
+
+### require-readonly-component-property
+
+Require the `readonly` modifier on non-function property declarations of
+`@Component` classes, so component properties hold stable references;
+mutable state belongs in signals or a service. Fields that are already
+`readonly`, `declare` fields, arrow/function-valued properties, and
+getters/setters are out of scope. Only classes decorated with
+`@Component(...)` — bare or namespaced (`ng.Component(...)`) — are checked,
+and each nested class is judged by its own decorators. This rule is
+auto-fixable.
+
+```ts
+// invalid
+@Component({ selector: 'app-example', template: '<p>{{ label }}</p>' })
+export class ExampleComponent {
+  label = 'hello';
+}
+
+// valid
+@Component({ selector: 'app-example', template: '<p>{{ label }}</p>' })
+export class ExampleComponent {
+  readonly label = 'hello';
+  readonly users = inject(UsersService).users;
+}
+```
+
+#### Options
+
+- `ignorePrivateProperties` (`boolean`, default `false`): when `true`, fields
+  declared with the TypeScript `private` modifier or ECMAScript `#` private
+  names are excused; public, protected and static fields are still checked.
