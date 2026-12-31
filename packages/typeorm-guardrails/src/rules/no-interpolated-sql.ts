@@ -89,7 +89,7 @@ function isInSqlCallPosition(node: TSESTree.TemplateLiteral): boolean {
   // `parent` is typed as non-null, but the root Program node's parent is null
   // at runtime — the walk stops at Program itself, so `.parent` is never read
   // off the root and the loop needs no null guards.
-  let current: TSESTree.Node = node.parent;
+  let current = node.parent;
   for (;;) {
     if (current.type === AST_NODE_TYPES.Program) {
       return false;
