@@ -74,6 +74,43 @@ have a `setMonth` method are not flagged. If you also enable
 reads shown above. Like `require-dispose`, it requires type information in
 your parser options (`projectService` / `project`).
 
+### no-implicit-timezone
+
+Ban host-timezone-dependent Date and Intl operations, so the same code does
+not yield different calendar dates or wall-clock values across environments
+(e.g. a UTC server versus a local machine). Reported: local-component
+`new Date(year, month, ...)` construction, callable `Date()`, local `get*`
+accessors (`getDate`, `getDay`, `getFullYear`, `getHours`,
+`getMilliseconds`, `getMinutes`, `getMonth`, `getSeconds`), `toString()` /
+`toDateString()` / `toTimeString()` formatting, `Intl.DateTimeFormat` and
+`Date#toLocale*` without an explicit `timeZone` option, and offset-less
+ISO-like date-time strings (`YYYY-MM-DDTHH:mm` without `Z` / `±HH:mm`)
+passed to `new Date(...)` or `Date.parse(...)`.
+
+```ts
+// invalid
+const local = new Date(2026, 0, 2, 9, 0);
+const day = instant.getDate();
+const label = instant.toLocaleString('en-US');
+const parsed = new Date('2026-01-02T09:00:00');
+
+// valid
+const instant = new Date('2026-01-02T00:00:00Z');
+const utcDay = instant.getUTCDate();
+const label = instant.toLocaleString('en-US', { timeZone: 'UTC' });
+```
+
+`toISOString()`, `toJSON()`, `getTime()`, `getTimezoneOffset()`, the
+`getUTC*` accessors and date-only `YYYY-MM-DD` strings stay allowed.
+Mutating `set*` methods remain `require-immutable-dates`' domain, and string
+parsing remains `prefer-date-fns`' domain — the rules stay orthogonal,
+though a single call can legitimately violate two of them (an offset-less
+ISO-like string violates both this rule and `prefer-date-fns`). Like the
+other typed Date rules, this rule is type-aware: only receivers whose type
+resolves to `Date` are flagged, and dynamic arguments (variables, spreads,
+non-literal options) are outside static-analysis coverage. It requires type
+information in your parser options (`projectService` / `project`).
+
 ### require-primitive-string
 
 Require primitive strings instead of the `String` wrapper. Calling or
