@@ -91,6 +91,63 @@ and select aliases, `returning` column arrays) are never flagged, and the
 every expression automatically — is not a call argument and is never
 flagged.
 
+Interpolations that build a bound parameter's name are never flagged: an
+interpolation directly after `:` or `:...`, or after identifier characters
+that follow one of those, can only extend the parameter name — the
+resulting text is never SQL value text. A space (or any other break) ends
+the token.
+
+```ts
+// valid — the interpolation only builds the parameter name
+qb.andWhere(`name ILIKE :search${index}`, { [`search${index}`]: value });
+qb.where(`name ILIKE :${parameterName}`);
+
+// invalid — a space breaks the token; the interpolation is a value
+qb.where(`:x ${value}`);
+```
+
+Subqueries built with the query builder are safe, and this check is **on by
+default when the file is linted with type information** (a TypeScript
+program) — no option needed. The rule accepts a `.getQuery()` call whose
+receiver's type resolves to TypeORM's `QueryBuilder` / `SelectQueryBuilder`:
+inline, bound to a `const` and referenced later in the template (const-only
+tracking, like `no-find-by-index`), or called on a builder variable.
+
+```ts
+// valid — with type information available
+query.andWhere((qb) => {
+  const keyed = qb
+    .subQuery()
+    .select('1')
+    .from(User, 'u')
+    .where('u.active = true')
+    .getQuery();
+  return `NOT EXISTS ${keyed}`;
+});
+
+qb.where(`(${repo.createQueryBuilder('u').select('COUNT(*)').getQuery()})`);
+```
+
+Without type information — or for a receiver typed `any` / `unknown` — the
+rule falls back to the `allowedFunctions` option: list `getQuery` to trust
+those interpolations. A `.getQuery()` on a receiver whose type proves it is
+not a query builder is still reported.
+
+With `allowLiteralTypes: true` and type information, an interpolated
+expression is also safe when its type is a compile-time constant: a string
+or number literal, a union of literals, or an enum member. The option is
+off by default, so existing configs keep their current behaviour.
+
+```ts
+// valid — with allowLiteralTypes: true and type information
+qb.where(`role = ${Role.Admin}`); // enum member
+qb.where(`select * from ${Entity.TABLE_NAME}`); // TABLE_NAME declared const
+qb.where(`name = ${alias}`); // const alias = 'note'
+
+// invalid — a value widened to string is not a compile-time constant
+qb.where(`name = ${note}`); // const note: string = 'note'
+```
+
 Limitations: SQL built in a variable and passed to a query-builder method
 later is not flagged at its definition site; computed member access with a
 string-literal property (`qb["where"](...)`) is not matched, while the
@@ -99,19 +156,28 @@ bare function-call argument — e.g.,
 ``qb.where(brackets(qb => `x = ${y}`))`` — are not matched, while
 callbacks containing query-builder method calls are; templates inside
 object-literal arguments are treated as bound predicate values; trusted
-functions match bare identifiers only, while trusted constants also
-match dot-accessed property names (`${Entity.TableName}`) — computed
-access like `${CONSTANTS["MAX"]}` is not matched.
+functions and trusted constants match bare identifiers and dot-accessed
+property names (`${Entity.TableName}`, `lib.escape(s)`) — computed access
+like `${CONSTANTS["MAX"]}` or `obj["fn"](s)` is not matched; a column list
+built by
+transforming an array — e.g.
+``CONCAT(${fields.map((f) => `${f}`).join(", '|', ")})`` interpolated into
+a condition — is still reported; the type-aware `.getQuery()` check matches
+the receiver's type by name, so a same-named class in the consuming code
+is also accepted.
 
 #### Options
 
-- `allowedFunctions` (`string[]`, default `[]`): names of functions whose call
-  result is safe to interpolate (a SQL LIKE-escaping helper or any other
-  function your codebase vouches for). Only bare
-  function calls are matched (the callee written as a plain identifier, e.g.
-  `escapeSqlLikeLiteral(s)`); member-form helpers like `lib.escape(s)` are
-  not matched. Nothing is trusted by default. This package exports
-  [`escapeSqlLikeLiteral`](#escapesqllikeiteral) — see [Utils](#utils).
+- `allowedFunctions` (`string[]`, default `[]`): names of functions whose
+  call result is safe to interpolate (a SQL LIKE-escaping helper or any
+  other function your codebase vouches for). Matched as bare calls
+  (`escapeSqlLikeLiteral(s)`) and dot-accessed member calls
+  (`lib.escape(s)`, matched on the property name); computed access like
+  `obj["fn"](s)` is not matched. With type information, `getQuery()` is
+  decided by the receiver's type instead — the list is the fallback for
+  receivers the type cannot judge. Nothing is trusted by default. This
+  package exports [`escapeSqlLikeLiteral`](#escapesqllikeiteral) — see
+  [Utils](#utils).
 - `allowedConstants` (`string[]`, default `[]`): names of interpolated
   constants considered safe (e.g. a sort direction held in a module
   constant, or an entity column constant like `TableName`). Matched as
@@ -119,6 +185,11 @@ access like `${CONSTANTS["MAX"]}` is not matched.
   (`${Entity.TableName}`); computed access like `${CONSTANTS["MAX"]}` is
   not matched. Matching is by name only — the rule does not verify what
   an identifier or receiver refers to.
+- `allowLiteralTypes` (`boolean`, default `false`): treat interpolated
+  expressions whose type is a string or number literal, a union of
+  literals, or an enum member as safe. Requires type information — it has
+  no effect without it, and off by default so existing configs keep their
+  current behaviour.
 
 ### require-where-for-mutations
 

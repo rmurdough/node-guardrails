@@ -1,4 +1,4 @@
-import { ruleTester } from '../utils/rule-tester.js';
+import { ruleTester, typedRuleTester } from '../utils/rule-tester.js';
 import rule from './no-interpolated-sql.js';
 
 ruleTester.run('no-interpolated-sql', rule, {
@@ -36,6 +36,12 @@ ruleTester.run('no-interpolated-sql', rule, {
       code: "qb.where(`name LIKE '%${escapeSqlLikeLiteral(s)}%'`)",
       options: [{ allowedFunctions: ['escapeSqlLikeLiteral'] }],
     },
+    // Dot-accessed member calls match on the property name — the same
+    // matching allowedConstants gives values.
+    {
+      code: "qb.where(`name LIKE '%${lib.escape(s)}%'`)",
+      options: [{ allowedFunctions: ['escape'] }],
+    },
     // The allowedConstants option trusts named interpolated constants.
     {
       code: 'qb.where(`LIMIT ${MAX_PAGE_SIZE}`)',
@@ -58,6 +64,25 @@ ruleTester.run('no-interpolated-sql', rule, {
           allowedConstants: ['MAX'],
         },
       ],
+    },
+    // An interpolation that only extends a bound-parameter name can produce
+    // parameter text, never SQL value text: directly after `:` or `:...`,
+    // or after identifier characters that follow one of those.
+    'qb.andWhere(`name ILIKE :search${index}`)',
+    'qb.where(`name ILIKE :${parameterName}`)',
+    'qb.where(`name NOT IN :...${excluded}`)',
+    // Without type information the rule falls back to allowedFunctions: a
+    // listed function name is trusted, bare or dot-accessed.
+    {
+      code: 'qb.where(`id IN ${qb.getQuery()}`)',
+      options: [{ allowedFunctions: ['getQuery'] }],
+    },
+    // A const bound to a trusted function call is tracked — the reference
+    // in the template is trusted like the binding itself (no type
+    // information needed: allowedFunctions decides).
+    {
+      code: 'const keyed = qb.getQuery(); qb.where(`NOT EXISTS ${keyed}`)',
+      options: [{ allowedFunctions: ['getQuery'] }],
     },
   ],
   invalid: [
@@ -129,6 +154,161 @@ ruleTester.run('no-interpolated-sql', rule, {
       // Boundary: computed access is not matched — only dot access.
       code: 'qb.where(`LIMIT ${CONSTANTS["MAX"]}`)',
       options: [{ allowedConstants: ['MAX'] }],
+      errors: [{ messageId: 'interpolation' }],
+    },
+    {
+      // Boundary: computed call access is not matched — only dot access.
+      code: 'qb.where(`x = ${obj["escape"](s)}`)',
+      options: [{ allowedFunctions: ['escape'] }],
+      errors: [{ messageId: 'interpolation' }],
+    },
+    {
+      // A space breaks the parameter token — the interpolation is a value,
+      // not part of a parameter name.
+      code: 'qb.where(`:x ${value}`)',
+      errors: [{ messageId: 'interpolation' }],
+    },
+    {
+      // Without type information and without allowedFunctions, a
+      // getQuery() interpolation is still reported: the type-aware path
+      // needs a TypeScript program.
+      code: 'qb.where(`id IN ${qb.getQuery()}`)',
+      errors: [{ messageId: 'interpolation' }],
+    },
+  ],
+});
+
+// Minimal QueryBuilder surface for the type-aware cases: the rule matches
+// the receiver's type name, so the fixtures only need the real class names.
+const declarations = `
+declare class QueryBuilder {
+  select(_selection: string): this;
+  addSelect(_selection: string): this;
+  from(_entity: unknown, _alias: string): this;
+  where(_condition: string, _parameters?: object): this;
+  andWhere(_condition: string, _parameters?: object): this;
+  subQuery(): SelectQueryBuilder;
+  getQuery(): string;
+}
+declare class SelectQueryBuilder extends QueryBuilder {}
+declare const qb: QueryBuilder;
+declare const repo: {
+  createQueryBuilder(_alias: string): SelectQueryBuilder;
+};
+`;
+
+function typedCode(body: string): string {
+  return `${declarations}\n${body}`;
+}
+
+const filename = 'file.ts';
+
+typedRuleTester.run('no-interpolated-sql (type-aware)', rule, {
+  valid: [
+    // An inline subquery: .getQuery() at the end of a query-builder chain —
+    // the documented subquery pattern, trusted by default when type
+    // information is available.
+    {
+      code: typedCode(
+        "qb.where(`(${repo.createQueryBuilder('u').select('COUNT(*)').where('active = :active', { active: true }).getQuery()})`)",
+      ),
+      filename,
+    },
+    // A const bound to a subquery call, referenced later in the template.
+    {
+      code: typedCode(`
+        const keyed = qb.subQuery().select('1').from('user', 'u').where('1 = 1').getQuery();
+        qb.andWhere(\`NOT EXISTS \${keyed}\`);
+      `),
+      filename,
+    },
+    // ${builder.getQuery()} where builder is a QueryBuilder variable.
+    {
+      code: typedCode(`
+        declare const builder: QueryBuilder;
+        qb.where(\`id IN (\${builder.getQuery()})\`);
+      `),
+      filename,
+    },
+    // Compile-time constants by type (allowLiteralTypes): an enum member,
+    // a const-declared table name, a local const alias, and a union of
+    // literals are all static text.
+    {
+      code: typedCode(`
+        enum Role { Admin = 'admin', User = 'user' }
+        qb.where(\`role = \${Role.Admin}\`);
+      `),
+      options: [{ allowLiteralTypes: true }],
+      filename,
+    },
+    {
+      code: typedCode(`
+        class Entity { static readonly TABLE_NAME = 'entity'; }
+        qb.where(\`select * from \${Entity.TABLE_NAME}\`);
+      `),
+      options: [{ allowLiteralTypes: true }],
+      filename,
+    },
+    {
+      code: typedCode(`
+        const alias = 'note';
+        qb.where(\`name = \${alias}\`);
+      `),
+      options: [{ allowLiteralTypes: true }],
+      filename,
+    },
+    {
+      code: typedCode(`
+        const direction: 'asc' | 'desc' = 'asc';
+        qb.orderBy(\`name \${direction}\`);
+      `),
+      options: [{ allowLiteralTypes: true }],
+      filename,
+    },
+  ],
+  invalid: [
+    {
+      // .getQuery() on a receiver whose type proves it is not a query
+      // builder — still reported with type information available.
+      code: typedCode(`
+        const notAQb = { getQuery(): string { return ''; } };
+        qb.where(\`id IN \${notAQb.getQuery()}\`);
+      `),
+      filename,
+      errors: [{ messageId: 'interpolation' }],
+    },
+    {
+      // The type-aware path decides getQuery() when type information is
+      // available: listing it in allowedFunctions does not override a
+      // receiver the type proves is not a query builder.
+      code: typedCode(`
+        const notAQb = { getQuery(): string { return ''; } };
+        qb.where(\`id IN \${notAQb.getQuery()}\`);
+      `),
+      options: [{ allowedFunctions: ['getQuery'] }],
+      filename,
+      errors: [{ messageId: 'interpolation' }],
+    },
+    {
+      // allowLiteralTypes is opt-in: without it, an enum-member
+      // interpolation is still reported (no behaviour change for existing
+      // configs).
+      code: typedCode(`
+        enum Role { Admin = 'admin' }
+        qb.where(\`role = \${Role.Admin}\`);
+      `),
+      filename,
+      errors: [{ messageId: 'interpolation' }],
+    },
+    {
+      // A value widened to string is not a compile-time constant — still
+      // reported even with allowLiteralTypes enabled.
+      code: typedCode(`
+        const note: string = 'note';
+        qb.where(\`name = \${note}\`);
+      `),
+      options: [{ allowLiteralTypes: true }],
+      filename,
       errors: [{ messageId: 'interpolation' }],
     },
   ],

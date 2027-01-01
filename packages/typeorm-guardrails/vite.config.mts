@@ -39,6 +39,7 @@ export default defineConfig(() => ({
       external: [
         '@murdough-solutions/eslint-utils',
         '@typescript-eslint/utils',
+        'typescript',
       ],
       output: {
         entryFileNames: '[name].js',
