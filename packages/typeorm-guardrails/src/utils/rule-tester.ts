@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import tsParser from '@typescript-eslint/parser';
 import { RuleTester } from 'eslint';
 import type { Linter } from 'eslint';
@@ -27,5 +28,19 @@ export const ruleTester = new TypeScriptRuleTester({
   languageOptions: {
     parser: tsParser,
     parserOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+  },
+});
+
+const fixturesDir = path.join(import.meta.dirname, '../rules/fixtures');
+
+export const typedRuleTester = new TypeScriptRuleTester({
+  languageOptions: {
+    parser: tsParser,
+    parserOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      projectService: true,
+      tsconfigRootDir: fixturesDir,
+    },
   },
 });
